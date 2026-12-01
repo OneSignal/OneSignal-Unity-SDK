@@ -70,6 +70,7 @@ namespace OneSignalSDK.iOS
             }
         }
 
+        // CocoaPods trunk is read-only, so newer OneSignalXCFramework versions ship only via SPM.
         internal const string Version = "5.8.1";
 
         private static readonly string _dependenciesPath = Path.Combine(
