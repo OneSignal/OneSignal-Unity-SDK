@@ -32,9 +32,9 @@ And via many additional platforms. [Check them all out](https://documentation.on
 ## Requirements
 - A [OneSignal Account](https://app.onesignal.com/signup) if you do not already have one
 - Your OneSignal App ID which you can find under **Settings > Keys & IDs**
-- Unity 2022.3 or newer
+- Unity 6 (6000.0.23f1) or newer
 - Android Builds: Target API Level 33 or higher
-- iOS Builds: CocoaPods 1.11.3 or newer
+- iOS Builds: Xcode with network access to GitHub. The SDK adds OneSignal to the exported Xcode project as a Swift package, so CocoaPods is not required.
 - In order to test push notifications you will need
   - An Android 7 or newer device or emulator with "Google Play Store (Services)" installed
   - An iOS 15 or newer device (iPhone, iPad, or iPod Touch)
@@ -56,6 +56,8 @@ You must generate the appropriate credentials for the platform(s) you are releas
 > **Upgrading to 6.x.x?**</br>
 > Version 6 uses [Unity's External Dependency Manager](https://docs.unity3d.com/Packages/com.unity.external-dependency-manager@2.0/manual/get-started-with-edm.html). If your project still contains Google's legacy EDM4U under `Assets/ExternalDependencyManager`, select **Use Unity's External Dependency Manager** when prompted. After confirming that your other plugins support Unity EDM, delete the legacy Assets installation so only one dependency manager remains.
 
+> Version 6 also adds OneSignal to iOS builds as a Swift package instead of CocoaPods, and requires Unity 6. See the [v5 to v6 migration guide](https://github.com/OneSignal/OneSignal-Unity-SDK/blob/main/MIGRATION_GUIDE_v5_to_v6.md).
+
 1. Add the OneSignal Unity SDK as an available asset to your account by clicking **Add to My Assets** from [our listing on the Unity Asset Store](https://assetstore.unity.com/packages/add-ons/services/billing/onesignal-sdk-193316).
 2. Find the package waiting for you to download by clicking **Open in Unity** from that same page. This will open the Unity Editor and its Package Manager window.
 3. Install **OneSignal SDK Android** and/or **OneSignal SDK iOS** from the product. Unity installs **OneSignal SDK Core** automatically as a dependency.
@@ -66,7 +68,7 @@ No scoped npm registry is required.
 ## Platform Configuration
 ### iOS
 After building in Unity and exporting the XCode project follow these steps:
-1. To open your project ensure that you use the `.xcworkspace` file and not the `.xcodeproj` to open the project.
+1. Open `Unity-iPhone.xcworkspace` if the build created one, otherwise `Unity-iPhone.xcodeproj`. External Dependency Manager runs `pod install` during the build, which creates the workspace. Xcode resolves the OneSignal Swift package the first time it opens the project.
 2. Click on the **Unity-iPhone** project and its similarly named target and select the **Signing & Capabilities** tab.
 3. From here check **Automatically manage signing**, on the prompt click **Enable Automatic**, and select your **Team**.
 

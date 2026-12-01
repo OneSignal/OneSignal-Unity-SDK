@@ -1,0 +1,39 @@
+# Unity v6.0.0 Migration Guide
+
+Version 6.0.0 drops CocoaPods on iOS. The CocoaPods trunk is read-only from December 2, 2026, so new OneSignal iOS SDK versions can no longer be published there. The SDK now adds OneSignal to the exported Xcode project as a Swift package, [OneSignal-XCFramework](https://github.com/OneSignal/OneSignal-XCFramework).
+
+The packages are now published as `com.onesignal.unitysdk.core`, `com.onesignal.unitysdk.android` and `com.onesignal.unitysdk.ios`, and Android dependencies resolve through [Unity's External Dependency Manager](https://docs.unity3d.com/Packages/com.unity.external-dependency-manager@2.0/manual/get-started-with-edm.html). The runtime C# API is unchanged.
+
+## Requirements
+
+- Unity 6 (`6000.0.23f1`) or newer. The Swift package APIs the iOS package uses aren't available in Unity 2022.3.
+- Xcode needs network access to GitHub to resolve the package, the same way CocoaPods needed access to its CDN.
+
+## Upgrade steps
+
+1. Update the OneSignal packages to 6.0.0.
+2. Open the project in Unity. The SDK deletes `Assets/OneSignal/Editor/OneSignaliOSDependencies.xml`, the External Dependency Manager file that installed the `OneSignalXCFramework` pod. Don't recreate it, or the pods will duplicate the Swift package. If your project still contains Google's legacy EDM4U under `Assets/ExternalDependencyManager`, select **Use Unity's External Dependency Manager** when prompted.
+3. Build iOS with **Replace**, not **Append**, the first time after upgrading, so the old Pods integration is removed from the Xcode project.
+4. Open `Unity-iPhone.xcworkspace` if the build created one, otherwise `Unity-iPhone.xcodeproj`.
+
+## Custom extension targets
+
+If you added your own target that uses OneSignal, such as a Live Activities widget extension, remove its `OneSignalXCFramework` pod from your Podfile edits. Link the Swift package product from an `IPostprocessBuildWithReport` instead:
+
+```csharp
+using OneSignalSDK.iOS;
+
+var project = new PBXProject();
+project.ReadFromFile(projectPath);
+
+var widgetGuid = project.TargetGuidByName("OneSignalWidgetExtension");
+OneSignalSwiftPackage.AddProduct(project, widgetGuid, "OneSignalFramework");
+
+project.WriteToFile(projectPath);
+```
+
+`AddProduct` adds the package reference when it's missing, pins it to the SDK's OneSignal iOS version, and does nothing if the target already links the product.
+
+## Disabling location
+
+The **Disable Location Module** setting and `ONESIGNAL_DISABLE_LOCATION` work as before. On iOS, the SDK now leaves the `OneSignalLocation` product out of the Xcode project. When you change the setting, build with **Replace** so a previously linked product isn't kept.
