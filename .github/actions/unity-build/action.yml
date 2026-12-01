@@ -92,10 +92,20 @@ runs:
         UNITY_SERIAL: ${{ inputs.license-serial }}
         UNITY_USERNAME: ${{ inputs.username }}
         UNITY_PASSWORD: ${{ inputs.password }}
+      # Unity's activation endpoint sometimes times out after activating server
+      # side. Retrying from the same machine reuses that activation, so it is
+      # returned later instead of leaking one of the seat's two slots.
       run: |
-        "$UNITY_EDITOR_BIN" -batchmode -nographics -quit -logFile - \
-          -serial "$UNITY_SERIAL" -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"
-        unity license status
+        for attempt in 1 2 3; do
+          if "$UNITY_EDITOR_BIN" -batchmode -nographics -quit -logFile - \
+            -serial "$UNITY_SERIAL" -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"; then
+            unity license status
+            exit 0
+          fi
+          echo "::warning::Unity license activation attempt $attempt failed"
+          sleep 15
+        done
+        exit 1
 
     - name: Build
       shell: bash

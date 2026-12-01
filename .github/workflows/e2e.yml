@@ -98,10 +98,15 @@ jobs:
           compression-level: 0
 
   build-ios:
+    # Runs after the Android builds so CI holds at most one of the Unity
+    # seat's two activations at a time.
+    needs: build-android
     if: >-
-      github.event_name == 'push' ||
-      github.event.inputs.platform == 'ios' ||
-      github.event.inputs.platform == 'both'
+      !cancelled() && (
+        github.event_name == 'push' ||
+        github.event.inputs.platform == 'ios' ||
+        github.event.inputs.platform == 'both'
+      )
     runs-on: macos-latest
     steps:
       - name: Checkout
