@@ -21,6 +21,12 @@ inputs:
   license-serial:
     description: "Unity Pro license serial"
     required: true
+  username:
+    description: "Unity ID email of the account holding the seat"
+    required: true
+  password:
+    description: "Unity ID password of the account holding the seat"
+    required: true
   cli-version:
     description: "Unity CLI version to install"
     required: false
@@ -66,14 +72,29 @@ runs:
         version="$(sed -n 's/^m_EditorVersion: //p' "$PROJECT_PATH/ProjectSettings/ProjectVersion.txt")"
         unity install "$version" --yes --accept-eula --child-modules --module "$MODULE"
 
+        location="$(unity editors -i --json | jq -r --arg v "$version" '.data.items[] | select(.version == $v) | .location' | head -n1)"
+        case "$location" in
+          *.app) editor="$location/Contents/MacOS/Unity" ;;
+          *) if [ -x "$location/Editor/Unity" ]; then editor="$location/Editor/Unity"; else editor="$location"; fi ;;
+        esac
+        if [ ! -x "$editor" ]; then
+          echo "::error::Unity $version Editor binary not found (location: $location)"
+          exit 1
+        fi
+        echo "UNITY_EDITOR_BIN=$editor" >> "$GITHUB_ENV"
+
+    # The CLI can only activate a serial for an interactively signed-in user,
+    # so the Editor activates and returns it instead.
     - name: Activate Unity license
       id: activate
       shell: bash
       env:
-        UNITY_LICENSE_SERIAL: ${{ inputs.license-serial }}
+        UNITY_SERIAL: ${{ inputs.license-serial }}
+        UNITY_USERNAME: ${{ inputs.username }}
+        UNITY_PASSWORD: ${{ inputs.password }}
       run: |
-        echo "::add-mask::$UNITY_LICENSE_SERIAL"
-        unity license activate
+        "$UNITY_EDITOR_BIN" -batchmode -nographics -quit -logFile - \
+          -serial "$UNITY_SERIAL" -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"
         unity license status
 
     - name: Build
@@ -94,4 +115,9 @@ runs:
     - name: Return Unity license
       if: always() && steps.activate.outcome != 'skipped'
       shell: bash
-      run: unity license return --yes
+      env:
+        UNITY_USERNAME: ${{ inputs.username }}
+        UNITY_PASSWORD: ${{ inputs.password }}
+      run: |
+        "$UNITY_EDITOR_BIN" -batchmode -nographics -quit -logFile - \
+          -returnlicense -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"
