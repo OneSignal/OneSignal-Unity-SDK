@@ -1,0 +1,97 @@
+name: "Unity build"
+description: "Installs the Unity CLI and Editor, activates a Unity license, runs a build method, and returns the license"
+inputs:
+  project-path:
+    description: "Path to the Unity project"
+    required: false
+    default: "examples/demo"
+  target:
+    description: "Unity build target (e.g. iOS, Android)"
+    required: true
+  module:
+    description: "Editor module to install (e.g. ios, android)"
+    required: true
+  execute-method:
+    description: "Static C# build method to run"
+    required: true
+  editor-args:
+    description: "Extra arguments passed to the Unity Editor"
+    required: false
+    default: ""
+  license-serial:
+    description: "Unity Pro license serial"
+    required: true
+  cli-version:
+    description: "Unity CLI version to install"
+    required: false
+    default: "1.1.0"
+runs:
+  using: "composite"
+  steps:
+    - name: Install Unity CLI
+      shell: bash
+      env:
+        UNITY_CLI_VERSION: ${{ inputs.cli-version }}
+        UNITY_CLI_HOME: ${{ runner.temp }}/unity-cli
+      run: |
+        curl -fsSL https://unity.com/install.sh | bash
+        echo "$UNITY_CLI_HOME/bin" >> "$GITHUB_PATH"
+        {
+          echo "UNITY_NON_INTERACTIVE=1"
+          echo "UNITY_NO_UPDATE_CHECK=1"
+          echo "UNITY_FORMAT=github"
+        } >> "$GITHUB_ENV"
+
+    - name: Install Editor runtime libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends \
+          libgl1 libglu1-mesa libgtk-3-0t64 libnss3 \
+          libasound2t64 libgbm1 libdrm2 libxtst6 \
+          libxrandr2 libxcursor1 libxcomposite1 libxdamage1 \
+          libxfixes3 libxi6 libxrender1 libxext6 \
+          libsm6 libice6 libxkbcommon0 libpango-1.0-0 \
+          libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 libatk1.0-0t64 \
+          libatk-bridge2.0-0t64 libcups2t64 libdbus-1-3 libnotify4 \
+          libsecret-1-0
+
+    - name: Install Unity Editor
+      shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.project-path }}
+        MODULE: ${{ inputs.module }}
+      run: |
+        version="$(sed -n 's/^m_EditorVersion: //p' "$PROJECT_PATH/ProjectSettings/ProjectVersion.txt")"
+        unity install "$version" --yes --accept-eula --child-modules --module "$MODULE"
+
+    - name: Activate Unity license
+      id: activate
+      shell: bash
+      env:
+        UNITY_LICENSE_SERIAL: ${{ inputs.license-serial }}
+      run: |
+        echo "::add-mask::$UNITY_LICENSE_SERIAL"
+        unity license activate
+        unity license status
+
+    - name: Build
+      shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.project-path }}
+        TARGET: ${{ inputs.target }}
+        EXECUTE_METHOD: ${{ inputs.execute-method }}
+        EDITOR_ARGS: ${{ inputs.editor-args }}
+      run: |
+        unity build "$PROJECT_PATH" \
+          --target "$TARGET" \
+          --execute-method "$EXECUTE_METHOD" \
+          --args "$EDITOR_ARGS" \
+          --allow-dirty-build
+
+    # Ephemeral runners would otherwise leak one of the seat's activations.
+    - name: Return Unity license
+      if: always() && steps.activate.outcome != 'skipped'
+      shell: bash
+      run: unity license return --yes

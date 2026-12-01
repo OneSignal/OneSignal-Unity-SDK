@@ -79,23 +79,13 @@ jobs:
           restore-keys: unity-library-android-
 
       - name: Build APK
-        uses: game-ci/unity-builder@v5
-        env:
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-          UNITY_EMAIL: ${{ secrets.UNITY_USERNAME }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        uses: ./.github/actions/unity-build
         with:
-          projectPath: examples/demo
-          unityVersion: 6000.4.11f1
-          targetPlatform: Android
-          buildMethod: BuildScript.BuildAndroidEmulator
-          customParameters: -demoBundleId com.onesignal.sdkdemo
-          allowDirtyBuild: true
-          # Run the Docker build as the runner's host user so the Library
-          # folder is owned by the runner and actions/cache can tar it in
-          # the post step (otherwise tar exits with code 2 on root-owned
-          # files).
-          runAsHostUser: "true"
+          target: Android
+          module: android
+          execute-method: BuildScript.BuildAndroidEmulator
+          editor-args: -demoBundleId com.onesignal.sdkdemo
+          license-serial: ${{ secrets.UNITY_SERIAL }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
@@ -155,19 +145,13 @@ jobs:
           restore-keys: deriveddata-${{ runner.os }}-
 
       - name: Export Xcode project from Unity
-        uses: game-ci/unity-builder@v5
-        env:
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-          UNITY_EMAIL: ${{ secrets.UNITY_USERNAME }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        uses: ./.github/actions/unity-build
         with:
-          projectPath: examples/demo
-          unityVersion: 6000.4.11f1
-          targetPlatform: iOS
-          buildMethod: BuildScript.BuildiOSDevice
-          customParameters: -demoBundleId com.onesignal.sdkdemo -demoTeamId DL8TF3X4K3
-          allowDirtyBuild: true
-          cacheUnityInstallationOnMac: true
+          target: iOS
+          module: ios
+          execute-method: BuildScript.BuildiOSDevice
+          editor-args: -demoBundleId com.onesignal.sdkdemo -demoTeamId DL8TF3X4K3
+          license-serial: ${{ secrets.UNITY_SERIAL }}
 
       - name: Pod install
         working-directory: examples/demo/Build/iOS
