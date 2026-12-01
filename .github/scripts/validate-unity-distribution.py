@@ -18,11 +18,12 @@ PACKAGE_NAMES = (
     "com.onesignal.unitysdk.ios",
 )
 CORE_PACKAGE = PACKAGE_NAMES[0]
-PLATFORM_PACKAGES = PACKAGE_NAMES[1:]
+ANDROID_PACKAGE = PACKAGE_NAMES[1]
+IOS_PACKAGE = PACKAGE_NAMES[2]
 EDM_PACKAGE = "com.unity.external-dependency-manager"
 EDM_VERSION = "2.0.0"
-MINIMUM_UNITY_VERSION = "2022.3"
-MINIMUM_UNITY_RELEASE = "0f1"
+MINIMUM_UNITY_VERSION = "6000.0"
+MINIMUM_UNITY_RELEASE = "23f1"
 
 EXCLUDED_PREFIXES = (
     "Assets/OneSignal/Attribution",
@@ -153,9 +154,10 @@ def validate_packages() -> None:
             if package.get("dependencies", {}).get(CORE_PACKAGE) != core_version:
                 fail(f"{name} does not depend on {CORE_PACKAGE}@{core_version}")
 
-    for name in PLATFORM_PACKAGES:
-        if packages[name].get("dependencies", {}).get(EDM_PACKAGE) != EDM_VERSION:
-            fail(f"{name} does not depend on {EDM_PACKAGE}@{EDM_VERSION}")
+    if packages[ANDROID_PACKAGE].get("dependencies", {}).get(EDM_PACKAGE) != EDM_VERSION:
+        fail(f"{ANDROID_PACKAGE} does not depend on {EDM_PACKAGE}@{EDM_VERSION}")
+    if EDM_PACKAGE in packages[IOS_PACKAGE].get("dependencies", {}):
+        fail(f"{IOS_PACKAGE} uses the OneSignal Swift package, not {EDM_PACKAGE}")
 
     legacy_installer = ROOT / CORE_PACKAGE / "Editor/SetupSteps/InstallEdm4uStep.cs"
     if legacy_installer.exists():

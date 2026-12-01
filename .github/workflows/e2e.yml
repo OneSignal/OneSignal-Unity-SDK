@@ -167,8 +167,8 @@ jobs:
 
       - name: Cache Xcode DerivedData
         # Hash inputs to the Unity iOS export (files that exist at checkout
-        # time) rather than the exported Xcode project / Podfile, which
-        # don't exist until later steps run. Mirrors the Android Unity
+        # time) rather than the exported Xcode project, which doesn't
+        # exist until later steps run. Mirrors the Android Unity
         # Library cache key shape above.
         uses: actions/cache@v5
         with:
@@ -199,10 +199,6 @@ jobs:
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - name: Pod install
-        working-directory: examples/demo/Build/iOS
-        run: pod install --repo-update
-
       - name: Set up iOS codesigning
         uses: OneSignal/sdk-shared/.github/actions/setup-ios-demo-codesigning@main
         with:
@@ -215,13 +211,12 @@ jobs:
       - name: Build signed IPA
         working-directory: examples/demo/Build/iOS
         # Unity always names the generated Xcode project Unity-iPhone, even
-        # though the demo's product name is "OneSignal Demo". After
-        # `pod install` an Unity-iPhone.xcworkspace exists and must be used;
-        # without CocoaPods we fall back to the .xcodeproj. The
+        # though the demo's product name is "OneSignal Demo". The
         # SigningPostProcessor already pinned DEVELOPMENT_TEAM and the NSE /
         # Live Activity bundle IDs to match ExportOptions.plist. CI only has the
         # in-house distribution cert, so the identity and team are also pinned
         # here for targets the post-processor skips (UnityFramework, Pods).
+        # External Dependency Manager runs `pod install`, which adds a workspace.
         run: |
           if [ -d Unity-iPhone.xcworkspace ]; then
             CONTAINER_ARGS=(-workspace Unity-iPhone.xcworkspace)

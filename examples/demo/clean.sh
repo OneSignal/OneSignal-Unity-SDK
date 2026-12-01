@@ -14,7 +14,6 @@ remove_path() {
 }
 
 remove_path "$SCRIPT_DIR/Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml"
-remove_path "$SCRIPT_DIR/Assets/OneSignal/Editor/OneSignaliOSDependencies.xml"
 
 for path in \
   "$SCRIPT_DIR/.utmp" \

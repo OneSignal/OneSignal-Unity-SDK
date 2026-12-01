@@ -56,11 +56,9 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.iOS.Xcode;
-using System.Text.RegularExpressions;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.iOS.Xcode.Extensions;
-using UnityDebug = UnityEngine.Debug;
 using UnityEditor.Callbacks;
 
 namespace OneSignalSDK.iOS
@@ -93,10 +91,6 @@ namespace OneSignalSDK.iOS
 
         private string _appGroupName => $"group.{PlayerSettings.applicationIdentifier}.onesignal";
 
-        /// <summary>
-        /// must be between 40 and 50 to ensure that it's not overriden by Podfile generation (40) and that it's
-        /// added before "pod install" (50)
-        /// </summary>
         public int callbackOrder => 45;
 
         /// <summary>
@@ -114,6 +108,8 @@ namespace OneSignalSDK.iOS
 
             // Turn on capabilities required by OneSignal
             AddProjectCapabilities();
+
+            AddSwiftPackageProducts();
 
             // Add the service extension
             AddNotificationServiceExtension();
@@ -195,9 +191,8 @@ namespace OneSignalSDK.iOS
         private void AddNotificationServiceExtension()
         {
 #if !UNITY_CLOUD_BUILD
-            // refresh plist and podfile on appends
+            // refresh plist on appends
             ExtensionCreatePlist(_outputPath);
-            ExtensionAddPodsToTarget();
 
             var extensionGuid = _project.TargetGuidByName(ServiceExtensionTargetName);
 
@@ -232,6 +227,8 @@ namespace OneSignalSDK.iOS
                 "LIBRARY_SEARCH_PATHS",
                 $"$(PROJECT_DIR)/Libraries/{PluginLibrariesPath.Replace("\\", "/")}"
             );
+
+            OneSignalSwiftPackage.AddProduct(_project, extensionGuid, "OneSignalExtension");
 
             _project.WriteToFile(_projectPath);
 
@@ -300,44 +297,24 @@ namespace OneSignalSDK.iOS
             return alreadyExists;
         }
 
-        private void ExtensionAddPodsToTarget()
+        /// <summary>
+        /// Link the OneSignal Swift package to the app, and to UnityFramework where the bridge code compiles
+        /// </summary>
+        private void AddSwiftPackageProducts()
         {
-            var podfilePath = Path.Combine(_outputPath, "Podfile");
+            var products = OneSignalSDK.OneSignalSDKSettings.EffectiveDisableLocation
+                ? new[] { "OneSignalFramework", "OneSignalInAppMessages" }
+                : new[] { "OneSignalFramework", "OneSignalInAppMessages", "OneSignalLocation" };
 
-            if (!File.Exists(podfilePath))
-            {
-                UnityDebug.LogError(
-                    $"Could not find Podfile. {ServiceExtensionFilename} will have errors."
-                );
-                return;
-            }
-
-            var podfile = File.ReadAllText(podfilePath);
-            var podfileRegex = new Regex(
-                $@"target '{ServiceExtensionTargetName}' do\n  pod 'OneSignalXCFramework(?:/OneSignalExtension)?', '(.+)'\nend\n"
-            );
-
-            var requiredVersion = OneSignaliOSDependencies.Version;
-            var requiredTarget =
-                $"target '{ServiceExtensionTargetName}' do\n  pod 'OneSignalXCFramework/OneSignalExtension', '{requiredVersion}'\nend\n";
-
-            if (!podfileRegex.IsMatch(podfile))
-                podfile += requiredTarget;
-            else
-            {
-                var podfileTarget = podfileRegex.Match(podfile).ToString();
-                podfile = podfile.Replace(podfileTarget, requiredTarget);
-            }
-
-            // The app, widget, and notification service extension targets each copy the
-            // OneSignal XCFrameworks. With static frameworks this declares the same output
-            // file from multiple script phases, which newer Xcode treats as a hard
-            // "Multiple commands produce" error. Dropping the declared input/output paths
-            // makes the copy phases run unconditionally and resolves the conflict.
-            if (!podfile.Contains("disable_input_output_paths"))
-                podfile = "install! 'cocoapods', :disable_input_output_paths => true\n" + podfile;
-
-            File.WriteAllText(podfilePath, podfile);
+            foreach (
+                var targetGuid in new[]
+                {
+                    _project.GetMainTargetGuid(),
+                    _project.GetUnityFrameworkTargetGuid(),
+                }
+            )
+            foreach (var product in products)
+                OneSignalSwiftPackage.AddProduct(_project, targetGuid, product);
         }
 
         private void ConfigureLocationModule()

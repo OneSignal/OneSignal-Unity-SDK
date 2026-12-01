@@ -6,7 +6,7 @@
 set -eu
 
 # Opt out of the OneSignal location module for this build. The SDK reads this at
-# dependency-resolution time and links the granular pods without OneSignalLocation.
+# build time and leaves the OneSignalLocation product out of the Xcode project.
 export ONESIGNAL_DISABLE_LOCATION=true
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -69,75 +69,17 @@ for r,devs in d['devices'].items():
   SIM_NAME=$(echo "$LINE" | cut -d'|' -f2)
 }
 
-# Fallback Podfile generator: EDM4U's iOS resolver normally emits the Podfile
-# during the Unity build from the generated per-project dependency manifest. This
-# only runs if that didn't happen, so the no-location build still works offline.
-ensure_podfile() {
-  [ -f "$XCODE_DIR/Podfile" ] && return
-
-  DEPS="$SCRIPT_DIR/Assets/OneSignal/Editor/OneSignaliOSDependencies.xml"
-  [ ! -f "$DEPS" ] && return
-
-  python3 - "$DEPS" "$XCODE_DIR/Podfile" <<'PY'
-import os
-import sys
-import xml.etree.ElementTree as ET
-
-deps_path, podfile_path = sys.argv[1:3]
-root = ET.parse(deps_path).getroot()
-pods = []
-
-for pod in root.findall("./iosPods/iosPod"):
-    name = pod.get("name")
-    version = pod.get("version")
-    if name and version:
-        pods.append((name, version))
-
-if not pods:
-    sys.exit(0)
-
-onesignal_version = next(
-    (version for name, version in pods if name.startswith("OneSignalXCFramework")),
-    None,
-)
-
-lines = [
-    "source 'https://cdn.cocoapods.org/'",
-    "install! 'cocoapods', :disable_input_output_paths => true",
-    "platform :ios, '15.0'",
-    "use_frameworks! :linkage => :static",
-    "",
-]
-
-for target in ("UnityFramework", "Unity-iPhone"):
-    lines.append(f"target '{target}' do")
-    for name, version in pods:
-        lines.append(f"  pod '{name}', '{version}'")
-    lines.extend(["end", ""])
-
-if onesignal_version:
-    lines.extend([
-        "target 'OneSignalNotificationServiceExtension' do",
-        f"  pod 'OneSignalXCFramework/OneSignalExtension', '{onesignal_version}'",
-        "end",
-        "",
-    ])
-
-os.makedirs(os.path.dirname(podfile_path), exist_ok=True)
-with open(podfile_path, "w", encoding="utf-8") as podfile:
-    podfile.write("\n".join(lines))
-PY
-}
-
 SIM_UDID=""
 SIM_NAME=""
 [ "$INSTALL" = true ] && pick_simulator && echo "Target: $SIM_NAME ($SIM_UDID)" && echo ""
 
 if [ "$OPEN_XCODE" = true ]; then
-  WS="$XCODE_DIR/Unity-iPhone.xcworkspace"
-  [ ! -d "$WS" ] && echo "No workspace found. Run without --open first." && exit 1
-  echo "Opening $WS..."
-  open "$WS"
+  # External Dependency Manager runs `pod install`, which adds a workspace.
+  PROJ="$XCODE_DIR/Unity-iPhone.xcworkspace"
+  [ ! -d "$PROJ" ] && PROJ="$XCODE_DIR/Unity-iPhone.xcodeproj"
+  [ ! -d "$PROJ" ] && echo "No Xcode project found. Run without --open first." && exit 1
+  echo "Opening $PROJ..."
+  open "$PROJ"
   exit 0
 fi
 
@@ -161,47 +103,22 @@ else
   echo "Xcode project generated in $((ELAPSED/60))m $((ELAPSED%60))s"
 fi
 
-ensure_podfile
-
-if [ -f "$XCODE_DIR/Podfile" ]; then
-  echo "Running pod install..."
-  (cd "$XCODE_DIR" && pod install --repo-update)
-fi
-
 if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
   echo ""
   echo "Building with xcodebuild for simulator..."
-  WS="$XCODE_DIR/Unity-iPhone.xcworkspace"
-  [ ! -d "$WS" ] && WS=""
-
-  # macOS ships openrsync as /usr/bin/rsync, which fails the CocoaPods "Copy
-  # XCFrameworks" phase ("renameat: No such file or directory" on the dSYM
-  # DWARF). Prefer a real rsync (brew install rsync) on PATH if present.
-  if [ -x /opt/homebrew/bin/rsync ]; then
-    PATH="/opt/homebrew/bin:$PATH"
-    export PATH
-  elif [ -x /usr/local/bin/rsync ]; then
-    PATH="/usr/local/bin:$PATH"
-    export PATH
-  else
-    echo "Warning: only macOS openrsync found; the XCFramework copy phase may fail."
-    echo "         Install a real rsync with: brew install rsync"
-  fi
 
   BUILD_START=$(date +%s)
-  if [ -n "$WS" ]; then
-    xcodebuild -workspace "$WS" -scheme "$SCHEME" \
-      -destination "id=$SIM_UDID" \
-      -derivedDataPath "$DERIVED" \
-      -quiet \
-      build
+  if [ -d "$XCODE_DIR/Unity-iPhone.xcworkspace" ]; then
+    CONTAINER="-workspace $XCODE_DIR/Unity-iPhone.xcworkspace"
   else
-    xcodebuild -project "$XCODE_DIR/Unity-iPhone.xcodeproj" -scheme "$SCHEME" \
-      -destination "id=$SIM_UDID" \
-      -derivedDataPath "$DERIVED" \
-      -quiet \
-      build
+    CONTAINER="-project $XCODE_DIR/Unity-iPhone.xcodeproj"
   fi
+  # shellcheck disable=SC2086
+  xcodebuild $CONTAINER -scheme "$SCHEME" \
+    -destination "id=$SIM_UDID" \
+    -derivedDataPath "$DERIVED" \
+    -quiet \
+    build
   BUILD_ELAPSED=$(( $(date +%s) - BUILD_START ))
   echo "xcodebuild finished in $((BUILD_ELAPSED/60))m $((BUILD_ELAPSED%60))s"
 
