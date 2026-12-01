@@ -27,9 +27,11 @@ namespace OneSignalDemo.ViewModels
         private string _externalUserId;
         private string _oneSignalId;
         private string _pushSubscriptionId;
+        private string _pushToken;
         private bool _pushOptedIn;
         private bool _hasPermission;
         private bool _isLoading;
+        private string _language;
 
         // Drops stale FetchUserDataFromApi responses (mirrors requestSequenceRef in RN useOneSignal).
         private int _requestSequence;
@@ -63,6 +65,9 @@ namespace OneSignalDemo.ViewModels
         public string PushSubscriptionId => _pushSubscriptionId;
         public bool PushOptedIn => _pushOptedIn;
         public bool HasPermission => _hasPermission;
+        public bool IsPushSubscribed =>
+            _pushOptedIn && _hasPermission && !string.IsNullOrEmpty(_pushToken);
+        public string Language => _language;
         public bool IsLoading => _isLoading;
         public bool IsLoggedIn => !string.IsNullOrEmpty(_externalUserId);
 
@@ -115,8 +120,10 @@ namespace OneSignalDemo.ViewModels
             _inAppMessagesPaused = _prefs.IamPaused;
             _locationShared = _prefs.LocationShared;
             _externalUserId = _prefs.ExternalUserId;
+            _language = _prefs.Language;
 
             _pushSubscriptionId = OneSignal.User.PushSubscription.Id ?? "";
+            _pushToken = OneSignal.User.PushSubscription.Token ?? "";
             _pushOptedIn = OneSignal.User.PushSubscription.OptedIn;
             _hasPermission = OneSignal.Notifications.Permission;
             _oneSignalId = OneSignal.User.OneSignalId ?? "";
@@ -147,6 +154,7 @@ namespace OneSignalDemo.ViewModels
                 OneSignal.Login(externalUserId);
                 _prefs.ExternalUserId = externalUserId;
                 _externalUserId = externalUserId;
+                ResetLanguagePicker();
 
                 Debug.Log($"[{Tag}] Logged in as: {externalUserId}");
                 // The user 'change' listener runs FetchUserDataFromApi once the new
@@ -168,8 +176,30 @@ namespace OneSignalDemo.ViewModels
             _externalUserId = "";
             _prefs.ExternalUserId = "";
             ClearUserData();
+            ResetLanguagePicker();
 
             Debug.Log($"[{Tag}] Logged out");
+            NotifyStateChanged();
+        }
+
+        // Clears only the cached choice. SetLanguage("") would send the device
+        // language and overwrite the user's backend value.
+        private void ResetLanguagePicker()
+        {
+            _language = "";
+            _prefs.Language = "";
+        }
+
+        // An empty code makes the native SDK fall back to the device language.
+        public void SetLanguage(string language)
+        {
+            language ??= "";
+            OneSignal.User.Language = language;
+            _language = language;
+            _prefs.Language = language;
+            Debug.Log(
+                $"[{Tag}] Language set to: {(language.Length == 0 ? "device default" : language)}"
+            );
             NotifyStateChanged();
         }
 
@@ -572,6 +602,7 @@ namespace OneSignalDemo.ViewModels
                 }
 
                 _pushSubscriptionId = OneSignal.User.PushSubscription.Id ?? "";
+                _pushToken = OneSignal.User.PushSubscription.Token ?? "";
                 _pushOptedIn = OneSignal.User.PushSubscription.OptedIn;
                 _hasPermission = OneSignal.Notifications.Permission;
 
@@ -606,6 +637,14 @@ namespace OneSignalDemo.ViewModels
 
         private void NotifyStateChanged() => OnStateChanged?.Invoke();
 
+        private static string NullIfEmpty(string value) =>
+            string.IsNullOrEmpty(value) ? "null" : value;
+
+        private static string FormatBool(bool value) => value ? "true" : "false";
+
+        private static string FormatToken(string value) =>
+            string.IsNullOrEmpty(value) ? "null" : $"{value.Substring(0, Math.Min(8, value.Length))}…";
+
         private static void MergePairs(
             List<KeyValuePair<string, string>> target,
             IDictionary<string, string> source
@@ -638,21 +677,29 @@ namespace OneSignalDemo.ViewModels
         private void OnPushSubscriptionChanged(object sender, PushSubscriptionChangedEventArgs e)
         {
             _pushSubscriptionId = OneSignal.User.PushSubscription.Id ?? "";
+            _pushToken = OneSignal.User.PushSubscription.Token ?? "";
             _pushOptedIn = OneSignal.User.PushSubscription.OptedIn;
-            Debug.Log($"[{Tag}] Push subscription changed: {_pushSubscriptionId}");
+            var previous = e.State.Previous;
+            var current = e.State.Current;
+            LogService.Show(
+                $"Push subscription changed: id={NullIfEmpty(previous.Id)} → {NullIfEmpty(current.Id)}, optedIn={FormatBool(previous.OptedIn)} → {FormatBool(current.OptedIn)}, token={FormatToken(previous.Token)} → {FormatToken(current.Token)}"
+            );
             NotifyStateChanged();
         }
 
         private void OnPermissionChanged(object sender, NotificationPermissionChangedEventArgs e)
         {
             _hasPermission = e.Permission;
-            Debug.Log($"[{Tag}] Permission changed: {e.Permission}");
+            LogService.Show($"Permission changed: {FormatBool(e.Permission)}");
             NotifyStateChanged();
         }
 
         private async void OnUserChanged(object sender, UserStateChangedEventArgs e)
         {
-            Debug.Log($"[{Tag}] User changed, fetching data...");
+            var current = e.State.Current;
+            LogService.Show(
+                $"User changed: onesignalId={NullIfEmpty(current.OneSignalId)}, externalId={NullIfEmpty(current.ExternalId)}"
+            );
             _oneSignalId = OneSignal.User.OneSignalId ?? "";
             NotifyStateChanged();
             await FetchUserDataFromApi();

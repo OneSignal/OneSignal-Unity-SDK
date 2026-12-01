@@ -25,11 +25,17 @@ concurrency:
 
 jobs:
   build-android:
+    name: build-android (FID ${{ matrix.fid }})
     if: >-
       github.event_name == 'push' ||
       github.event.inputs.platform == 'android' ||
       github.event.inputs.platform == 'both'
     runs-on: ubuntu-latest
+    strategy:
+      # Each leg activates a Unity license; run them one at a time.
+      max-parallel: 1
+      matrix:
+        fid: ['on', 'off']
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -54,21 +60,16 @@ jobs:
           path.write_text(json.dumps(manifest, indent=2) + "\n")
           PY
           printf '%s\n' '-define:ONESIGNAL_E2E_ACCESSIBILITY' > examples/demo/Assets/csc.rsp
-
-      - name: Resolve OneSignal Android SDK version
-        id: android-sdk-version
-        run: |
-          VERSION=$(grep -oE 'Version = "[0-9]+\.[0-9]+\.[0-9]+"' com.onesignal.unitysdk.android/Editor/OneSignalAndroidDependencies.cs | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
-          if [ -z "$VERSION" ]; then
-            echo "::error::Could not parse OneSignal Android SDK version from OneSignalAndroidDependencies.cs"
-            exit 1
+          if [ "${{ matrix.fid }}" = on ]; then
+            printf '%s\n' '-define:FIREBASE_INSTALLATION_ID_ENABLED' >> examples/demo/Assets/csc.rsp
           fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Wait for OneSignal Android SDK on Maven Central
-        uses: OneSignal/sdk-shared/.github/actions/wait-for-maven-artifact@main
+      - name: Write google-services.json
+        uses: OneSignal/sdk-shared/.github/actions/setup-google-services@main
         with:
-          version: ${{ steps.android-sdk-version.outputs.version }}
+          google-services-json: ${{ secrets.APPIUM_GOOGLE_SERVICES_JSON }}
+          enabled: ${{ matrix.fid == 'on' }}
+          path: examples/demo/google-services.json
 
       - name: Cache Unity Library
         uses: actions/cache@v5
@@ -88,6 +89,7 @@ jobs:
           unityVersion: 6000.4.11f1
           targetPlatform: Android
           buildMethod: BuildScript.BuildAndroidEmulator
+          customParameters: -demoBundleId com.onesignal.sdkdemo
           allowDirtyBuild: true
           # Run the Docker build as the runner's host user so the Library
           # folder is owned by the runner and actions/cache can tar it in
@@ -98,7 +100,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: demo-apk
+          name: demo-apk${{ matrix.fid == 'off' && '-fid-off' || '' }}
           path: examples/demo/Build/Android/onesignal-demo.apk
           retention-days: 1
           compression-level: 0
@@ -163,6 +165,7 @@ jobs:
           unityVersion: 6000.4.11f1
           targetPlatform: iOS
           buildMethod: BuildScript.BuildiOSDevice
+          customParameters: -demoBundleId com.onesignal.sdkdemo -demoTeamId DL8TF3X4K3
           allowDirtyBuild: true
           cacheUnityInstallationOnMac: true
 
@@ -186,7 +189,9 @@ jobs:
         # `pod install` an Unity-iPhone.xcworkspace exists and must be used;
         # without CocoaPods we fall back to the .xcodeproj. The
         # SigningPostProcessor already pinned DEVELOPMENT_TEAM and the NSE /
-        # Live Activity bundle IDs to match ExportOptions.plist.
+        # Live Activity bundle IDs to match ExportOptions.plist. CI only has the
+        # in-house distribution cert, so the identity and team are also pinned
+        # here for targets the post-processor skips (UnityFramework, Pods).
         run: |
           if [ -d Unity-iPhone.xcworkspace ]; then
             CONTAINER_ARGS=(-workspace Unity-iPhone.xcworkspace)
@@ -194,6 +199,7 @@ jobs:
             CONTAINER_ARGS=(-project Unity-iPhone.xcodeproj)
           fi
           xcodebuild archive \
+            -jobs 1 \
             "${CONTAINER_ARGS[@]}" \
             -scheme Unity-iPhone \
             -configuration Release \
@@ -204,6 +210,8 @@ jobs:
             -quiet \
             -hideShellScriptEnvironment \
             CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="iPhone Distribution" \
+            DEVELOPMENT_TEAM=DL8TF3X4K3 \
             COMPILER_INDEX_STORE_ENABLE=NO
           xcodebuild -exportArchive \
             -archivePath build/App.xcarchive \
@@ -229,8 +237,8 @@ jobs:
           unzip -oq demo.ipa -d /tmp/ipa
           APP=$(ls -d /tmp/ipa/Payload/*.app | head -n1)
           codesign -d --entitlements - "$APP" 2>&1 | tee /tmp/entitlements.txt
-          if ! grep -q 'aps-environment' /tmp/entitlements.txt; then
-            echo "::error::Built IPA is missing aps-environment entitlement; push subscription will not work"
+          if ! grep -A2 'aps-environment' /tmp/entitlements.txt | grep -q 'production'; then
+            echo "::error::Built IPA needs aps-environment=production for the In House profile"
             exit 1
           fi
 
@@ -249,8 +257,10 @@ jobs:
     with:
       platform: android
       app-artifact: demo-apk
+      fid-off-app-artifact: demo-apk-fid-off
       app-filename: onesignal-demo.apk
       sdk-type: unity
+      bundle-id: com.onesignal.sdkdemo
       build-name: unity-android-${{ github.ref_name }}-${{ github.run_number }}
 
   e2e-ios:

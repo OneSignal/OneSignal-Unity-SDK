@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Reflection;
 using Newtonsoft.Json;
@@ -16,9 +17,8 @@ namespace OneSignalDemo
 {
     public class AppBootstrapper : MonoBehaviour
     {
-        private const string DefaultAppId = "77e32082-ea27-42e3-a898-c72e141824ef";
-        private const string PlaceholderAppId = "your-onesignal-app-id";
         private const string Tag = "AppBootstrapper";
+        private const string DefaultAppId = "1154c350-e715-4b71-a58b-1b84b6745baa";
 
         private static readonly JsonSerializerSettings EventLogJsonSettings = new()
         {
@@ -60,11 +60,9 @@ namespace OneSignalDemo
             _prefs = new PreferencesService();
             _apiService = new OneSignalApiService();
 
-            var envAppId = DotEnv.Get("ONESIGNAL_APP_ID");
-            var appId =
-                string.IsNullOrWhiteSpace(envAppId) || envAppId == PlaceholderAppId
-                    ? DefaultAppId
-                    : envAppId;
+            var appId = DotEnv.Get("ONESIGNAL_APP_ID").Trim();
+            if (string.IsNullOrEmpty(appId))
+                appId = DefaultAppId;
 
             _apiService.SetAppId(appId);
 
@@ -170,29 +168,31 @@ namespace OneSignalDemo
 #if UNITY_ANDROID && !UNITY_EDITOR
             SetAndroidWebViewDebugging(true);
 #endif
-            Debug.Log($"[{Tag}] IAM will display: {e.Message.MessageId}");
+            LogService.Show($"IAM willDisplay: {e.Message.MessageId}");
         }
 
         private void OnIamDidDisplay(object sender, InAppMessageDidDisplayEventArgs e) =>
-            Debug.Log($"[{Tag}] IAM did display: {e.Message.MessageId}");
+            LogService.Show($"IAM didDisplay: {e.Message.MessageId}");
 
         private void OnIamWillDismiss(object sender, InAppMessageWillDismissEventArgs e) =>
-            Debug.Log($"[{Tag}] IAM will dismiss: {e.Message.MessageId}");
+            LogService.Show($"IAM willDismiss: {e.Message.MessageId}");
 
         private void OnIamDidDismiss(object sender, InAppMessageDidDismissEventArgs e)
         {
-            Debug.Log($"[{Tag}] IAM did dismiss: {e.Message.MessageId}");
+            LogService.Show($"IAM didDismiss: {e.Message.MessageId}");
 #if UNITY_ANDROID && !UNITY_EDITOR
             SetAndroidWebViewDebugging(false);
 #endif
         }
 
         private void OnIamClicked(object sender, InAppMessageClickEventArgs e) =>
-            Debug.Log($"[{Tag}] IAM clicked: {e.Result.ActionId}");
+            LogService.Show($"IAM click: {e.Message.MessageId}");
 
         private void OnNotificationClicked(object sender, NotificationClickEventArgs e)
         {
-            Debug.Log($"[OneSignal] Notification click: {e.Notification.Title ?? string.Empty}");
+            LogService.Show(
+                $"Notification click: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
+            );
 
             // uncomment to see the full event object
             // LogJson("[OneSignal] click event:", e);
@@ -203,8 +203,8 @@ namespace OneSignalDemo
             NotificationWillDisplayEventArgs e
         )
         {
-            Debug.Log(
-                $"[OneSignal] Notification foregroundWillDisplay: {e.Notification.Title ?? string.Empty}"
+            LogService.Show(
+                $"Notification foregroundWillDisplay: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
             );
 
             // uncomment to see the full notification object

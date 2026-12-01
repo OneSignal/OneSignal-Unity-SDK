@@ -1,5 +1,4 @@
 using System.IO;
-using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -16,20 +15,14 @@ namespace OneSignalDemo.Editor
             var source = Path.Combine(projectRoot, ".env");
             var dest = Path.Combine(Application.streamingAssetsPath, ".env");
 
+            // Without a .env the app falls back to the shared example app; drop any
+            // copy left by an earlier build so it doesn't keep stale values.
             if (!File.Exists(source))
             {
-                Debug.LogWarning(
-                    "[OneSignalDemo] No .env file found at project root. "
-                        + "Live Activity API calls will be disabled. "
-                        + "Copy .env.example to .env and add your key."
-                );
-                if (File.Exists(dest))
-                {
-                    File.Delete(dest);
-                    var metaPath = dest + ".meta";
-                    if (File.Exists(metaPath))
-                        File.Delete(metaPath);
-                }
+                foreach (var path in new[] { dest, dest + ".meta" })
+                    if (File.Exists(path))
+                        File.Delete(path);
+                Debug.Log("[OneSignalDemo] No .env; using the default app ID");
                 return;
             }
 
