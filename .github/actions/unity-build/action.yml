@@ -96,6 +96,9 @@ runs:
       # side. Retrying from the same machine reuses that activation, so it is
       # returned later instead of leaking one of the seat's two slots.
       run: |
+        # Unity logs the serial with only its last group redacted, which the
+        # whole-secret mask does not catch.
+        echo "::add-mask::${UNITY_SERIAL%-*}"
         for attempt in 1 2 3; do
           if "$UNITY_EDITOR_BIN" -batchmode -nographics -quit -logFile - \
             -serial "$UNITY_SERIAL" -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"; then
