@@ -61,6 +61,15 @@ jobs:
           key: unity-library-android-${{ hashFiles('examples/demo/Packages/manifest.json', 'examples/demo/Assets/csc.rsp', 'examples/demo/ProjectSettings/ProjectVersion.txt') }}
           restore-keys: unity-library-android-
 
+      - name: Cache Gradle
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-unity-android-${{ hashFiles('examples/demo/Assets/Plugins/Android/*.gradle', 'examples/demo/Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml', 'examples/demo/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: gradle-unity-android-
+
       - name: Set up Unity
         uses: ./.github/actions/unity-setup
         with:
@@ -73,7 +82,8 @@ jobs:
             -projectPath "$GITHUB_WORKSPACE/$PROJECT_PATH" \
             -buildTarget Android \
             -executeMethod BuildScript.BuildAndroidEmulator \
-            -demoBundleId com.onesignal.sdkdemo
+            -demoBundleId com.onesignal.sdkdemo \
+            -il2cppDebug
 
       - name: Upload APK (FID off)
         uses: actions/upload-artifact@v7
@@ -98,7 +108,8 @@ jobs:
             -projectPath "$GITHUB_WORKSPACE/$PROJECT_PATH" \
             -buildTarget Android \
             -executeMethod BuildScript.BuildAndroidEmulator \
-            -demoBundleId com.onesignal.sdkdemo
+            -demoBundleId com.onesignal.sdkdemo \
+            -il2cppDebug
 
       - name: Upload APK (FID on)
         uses: actions/upload-artifact@v7
@@ -116,15 +127,10 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
   build-ios:
-    # Runs after the Android builds so CI holds at most one of the Unity
-    # seat's two activations at a time.
-    needs: build-android
     if: >-
-      !cancelled() && (
-        github.event_name == 'push' ||
-        github.event.inputs.platform == 'ios' ||
-        github.event.inputs.platform == 'both'
-      )
+      github.event_name == 'push' ||
+      github.event.inputs.platform == 'ios' ||
+      github.event.inputs.platform == 'both'
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -288,9 +294,6 @@ jobs:
 
   e2e-ios:
     needs: build-ios
-    # build-ios can succeed after a skipped build-android, which would skip
-    # this job under the default success() check.
-    if: ${{ !cancelled() && needs.build-ios.result == 'success' }}
     uses: OneSignal/sdk-shared/.github/workflows/appium-e2e.yml@main
     secrets: inherit
     with:

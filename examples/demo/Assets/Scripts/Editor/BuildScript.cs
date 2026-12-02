@@ -52,6 +52,18 @@ public static class BuildScript
         return index >= 0 && index + 1 < args.Length ? args[index + 1].Trim() : null;
     }
 
+    private static bool HasFlag(string name) =>
+        Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+
+    /// <summary>
+    /// <c>-il2cppDebug</c> trades runtime speed for a faster C++ compile, which
+    /// E2E builds can afford.
+    /// </summary>
+    private static Il2CppCompilerConfiguration Il2CppConfiguration() =>
+        HasFlag("-il2cppDebug")
+            ? Il2CppCompilerConfiguration.Debug
+            : Il2CppCompilerConfiguration.Release;
+
     /// <summary>
     /// Builds an Android APK using the architecture and scripting backend
     /// pre-configured in ProjectSettings.asset by run-android.sh.
@@ -87,7 +99,10 @@ public static class BuildScript
 
         PlayerSettings.SetIl2CppCompilerConfiguration(
             NamedBuildTarget.Android,
-            Il2CppCompilerConfiguration.Release
+            Il2CppConfiguration()
+        );
+        Debug.Log(
+            $"[BuildScript] il2cpp={PlayerSettings.GetIl2CppCompilerConfiguration(NamedBuildTarget.Android)}"
         );
         EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
         EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
