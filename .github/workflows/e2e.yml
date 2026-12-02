@@ -288,6 +288,9 @@ jobs:
 
   e2e-ios:
     needs: build-ios
+    # build-ios can succeed after a skipped build-android, which would skip
+    # this job under the default success() check.
+    if: ${{ !cancelled() && needs.build-ios.result == 'success' }}
     uses: OneSignal/sdk-shared/.github/workflows/appium-e2e.yml@main
     secrets: inherit
     with:
