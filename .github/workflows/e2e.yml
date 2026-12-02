@@ -85,7 +85,6 @@ jobs:
           module: android
           execute-method: BuildScript.BuildAndroidEmulator
           editor-args: -demoBundleId com.onesignal.sdkdemo
-          license-serial: ${{ secrets.UNITY_SERIAL }}
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
@@ -158,7 +157,6 @@ jobs:
           module: ios
           execute-method: BuildScript.BuildiOSDevice
           editor-args: -demoBundleId com.onesignal.sdkdemo -demoTeamId DL8TF3X4K3
-          license-serial: ${{ secrets.UNITY_SERIAL }}
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 

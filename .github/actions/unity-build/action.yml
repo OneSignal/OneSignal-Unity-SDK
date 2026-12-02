@@ -1,5 +1,5 @@
 name: "Unity build"
-description: "Installs the Unity CLI and Editor, activates a Unity license, runs a build method, and returns the license"
+description: "Installs the Unity CLI and Editor, activates the Unity seat, runs a build method, and returns the seat"
 inputs:
   project-path:
     description: "Path to the Unity project"
@@ -18,14 +18,11 @@ inputs:
     description: "Extra arguments passed to the Unity Editor"
     required: false
     default: ""
-  license-serial:
-    description: "Unity Pro license serial"
-    required: true
   username:
-    description: "Unity ID email of the account holding the seat"
+    description: "Unity ID email of the account the seat is assigned to"
     required: true
   password:
-    description: "Unity ID password of the account holding the seat"
+    description: "Unity ID password of the account the seat is assigned to"
     required: true
   cli-version:
     description: "Unity CLI version to install"
@@ -73,39 +70,31 @@ runs:
         unity install "$version" --yes --accept-eula --child-modules --module "$MODULE"
 
         location="$(unity editors -i --json | jq -r --arg v "$version" '.data.items[] | select(.version == $v) | .location' | head -n1)"
-        case "$location" in
-          *.app) editor="$location/Contents/MacOS/Unity" ;;
-          *) if [ -x "$location/Editor/Unity" ]; then editor="$location/Editor/Unity"; else editor="$location"; fi ;;
-        esac
-        if [ ! -x "$editor" ]; then
-          echo "::error::Unity $version Editor binary not found (location: $location)"
+        licensing_client="$(find "$location" -type f -name Unity.Licensing.Client -perm -u+x | sort | head -n1)"
+        if [ -z "$licensing_client" ]; then
+          echo "::error::Unity.Licensing.Client not found under $location"
           exit 1
         fi
-        echo "UNITY_EDITOR_BIN=$editor" >> "$GITHUB_ENV"
+        echo "UNITY_LICENSING_CLIENT=$licensing_client" >> "$GITHUB_ENV"
 
-    # The CLI can only activate a serial for an interactively signed-in user,
-    # so the Editor activates and returns it instead.
-    - name: Activate Unity license
+    # The CLI can only activate a license for a user signed in through a
+    # browser, so the Editor's licensing client activates the seat assigned to
+    # the CI account instead. Activating by serial is avoided because its
+    # legacy license-file step times out on macOS runners.
+    - name: Activate Unity seat
       id: activate
       shell: bash
       env:
-        UNITY_SERIAL: ${{ inputs.license-serial }}
         UNITY_USERNAME: ${{ inputs.username }}
         UNITY_PASSWORD: ${{ inputs.password }}
-      # Unity's activation endpoint sometimes times out after activating server
-      # side. Retrying from the same machine reuses that activation, so it is
-      # returned later instead of leaking one of the seat's two slots.
       run: |
-        # Unity logs the serial with only its last group redacted, which the
-        # whole-secret mask does not catch.
-        echo "::add-mask::${UNITY_SERIAL%-*}"
         for attempt in 1 2 3; do
-          if "$UNITY_EDITOR_BIN" -batchmode -nographics -quit -logFile - \
-            -serial "$UNITY_SERIAL" -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"; then
+          if "$UNITY_LICENSING_CLIENT" --activate-all \
+            --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD"; then
             unity license status
             exit 0
           fi
-          echo "::warning::Unity license activation attempt $attempt failed"
+          echo "::warning::Unity seat activation attempt $attempt failed"
           sleep 15
         done
         exit 1
@@ -124,13 +113,13 @@ runs:
           --args "$EDITOR_ARGS" \
           --allow-dirty-build
 
-    # Ephemeral runners would otherwise leak one of the seat's activations.
-    - name: Return Unity license
+    # Ephemeral runners would otherwise keep one of the seat's two activations.
+    - name: Return Unity seat
       if: always() && steps.activate.outcome != 'skipped'
       shell: bash
       env:
         UNITY_USERNAME: ${{ inputs.username }}
         UNITY_PASSWORD: ${{ inputs.password }}
       run: |
-        "$UNITY_EDITOR_BIN" -batchmode -nographics -quit -logFile - \
-          -returnlicense -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"
+        "$UNITY_LICENSING_CLIENT" --deactivate-all \
+          --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD"
