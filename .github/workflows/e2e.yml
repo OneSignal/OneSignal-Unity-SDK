@@ -64,9 +64,12 @@ jobs:
       - name: Cache Gradle
         uses: actions/cache@v5
         with:
+          # Gradle resolves its home from the container user, which may differ from $HOME.
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
+            /root/.gradle/caches
+            /root/.gradle/wrapper
           key: gradle-unity-android-${{ hashFiles('examples/demo/Assets/Plugins/Android/*.gradle', 'examples/demo/Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml', 'examples/demo/ProjectSettings/ProjectVersion.txt') }}
           restore-keys: gradle-unity-android-
 
@@ -82,8 +85,7 @@ jobs:
             -projectPath "$GITHUB_WORKSPACE/$PROJECT_PATH" \
             -buildTarget Android \
             -executeMethod BuildScript.BuildAndroidEmulator \
-            -demoBundleId com.onesignal.sdkdemo \
-            -il2cppDebug
+            -demoBundleId com.onesignal.sdkdemo
 
       - name: Upload APK (FID off)
         uses: actions/upload-artifact@v7
@@ -108,8 +110,7 @@ jobs:
             -projectPath "$GITHUB_WORKSPACE/$PROJECT_PATH" \
             -buildTarget Android \
             -executeMethod BuildScript.BuildAndroidEmulator \
-            -demoBundleId com.onesignal.sdkdemo \
-            -il2cppDebug
+            -demoBundleId com.onesignal.sdkdemo
 
       - name: Upload APK (FID on)
         uses: actions/upload-artifact@v7
