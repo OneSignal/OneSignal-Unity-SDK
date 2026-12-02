@@ -47,7 +47,7 @@ runs:
         version="$(sed -n 's/^m_EditorVersion: //p' "$PROJECT_PATH/ProjectSettings/ProjectVersion.txt")"
         unity install "$version" --yes --accept-eula --child-modules --module "$MODULE"
 
-        location="$(unity editors -i --json | jq -r --arg v "$version" '.data.items[] | select(.version == $v) | .location' | head -n1)"
+        location="$(unity editors -i --json | jq -r --arg v "$version" '.data.items[] | select(.version == $v) | .location' | sed -n 1p)"
         case "$location" in
           *.app) binary="$location/Contents/MacOS/Unity" ;;
           *) binary="$location/Editor/Unity" ;;
@@ -80,7 +80,7 @@ runs:
         UNITY_USERNAME: ${{ inputs.username }}
         UNITY_PASSWORD: ${{ inputs.password }}
       run: |
-        client="$(find "$UNITY_EDITOR_ROOT" -type f -name Unity.Licensing.Client -perm -u+x | sort | head -n1)"
+        client="$(find "$UNITY_EDITOR_ROOT" -type f -name Unity.Licensing.Client -perm -u+x | sort | sed -n 1p)"
         if [ -z "$client" ]; then
           echo "::error::Unity.Licensing.Client not found under $UNITY_EDITOR_ROOT"
           exit 1

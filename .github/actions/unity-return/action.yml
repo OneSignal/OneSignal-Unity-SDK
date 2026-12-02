@@ -17,5 +17,11 @@ runs:
         UNITY_USERNAME: ${{ inputs.username }}
         UNITY_PASSWORD: ${{ inputs.password }}
       run: |
-        "$UNITY_LICENSING_CLIENT" --deactivate-all \
-          --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD"
+        for attempt in 1 2 3; do
+          if "$UNITY_LICENSING_CLIENT" --deactivate-all --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD"; then
+            exit 0
+          fi
+          echo "::warning::Unity seat return attempt $attempt failed"
+          sleep 15
+        done
+        exit 1
