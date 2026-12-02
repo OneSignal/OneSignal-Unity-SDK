@@ -25,17 +25,16 @@ concurrency:
 
 jobs:
   build-android:
-    name: build-android (FID ${{ matrix.fid }})
     if: >-
       github.event_name == 'push' ||
       github.event.inputs.platform == 'android' ||
       github.event.inputs.platform == 'both'
     runs-on: ubuntu-latest
-    strategy:
-      # Each leg activates a Unity license; run them one at a time.
-      max-parallel: 1
-      matrix:
-        fid: ['on', 'off']
+    # Prebuilt Editor with Android support; keep in sync with
+    # examples/demo/ProjectSettings/ProjectVersion.txt.
+    container: unityci/editor:ubuntu-6000.4.11f1-android-3
+    env:
+      PROJECT_PATH: examples/demo
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -50,26 +49,10 @@ jobs:
 
       - name: Enable E2E accessibility
         run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-
-          path = Path("examples/demo/Packages/manifest.json")
-          manifest = json.loads(path.read_text())
-          manifest["dependencies"]["com.unity.modules.accessibility"] = "1.0.0"
-          path.write_text(json.dumps(manifest, indent=2) + "\n")
-          PY
-          printf '%s\n' '-define:ONESIGNAL_E2E_ACCESSIBILITY' > examples/demo/Assets/csc.rsp
-          if [ "${{ matrix.fid }}" = on ]; then
-            printf '%s\n' '-define:FIREBASE_INSTALLATION_ID_ENABLED' >> examples/demo/Assets/csc.rsp
-          fi
-
-      - name: Write google-services.json
-        uses: OneSignal/sdk-shared/.github/actions/setup-google-services@main
-        with:
-          google-services-json: ${{ secrets.APPIUM_GOOGLE_SERVICES_JSON }}
-          enabled: ${{ matrix.fid == 'on' }}
-          path: examples/demo/google-services.json
+          manifest="$PROJECT_PATH/Packages/manifest.json"
+          jq '.dependencies["com.unity.modules.accessibility"] = "1.0.0"' "$manifest" > "$manifest.tmp"
+          mv "$manifest.tmp" "$manifest"
+          printf '%s\n' '-define:ONESIGNAL_E2E_ACCESSIBILITY' > "$PROJECT_PATH/Assets/csc.rsp"
 
       - name: Cache Unity Library
         uses: actions/cache@v5
@@ -78,23 +61,59 @@ jobs:
           key: unity-library-android-${{ hashFiles('examples/demo/Packages/manifest.json', 'examples/demo/Assets/csc.rsp', 'examples/demo/ProjectSettings/ProjectVersion.txt') }}
           restore-keys: unity-library-android-
 
-      - name: Build APK
-        uses: ./.github/actions/unity-build
+      - name: Set up Unity
+        uses: ./.github/actions/unity-setup
         with:
-          target: Android
-          module: android
-          execute-method: BuildScript.BuildAndroidEmulator
-          editor-args: -demoBundleId com.onesignal.sdkdemo
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - name: Upload APK
+      - name: Build APK (FID off)
+        run: |
+          "$UNITY_EDITOR" -nographics -quit -logFile - \
+            -projectPath "$GITHUB_WORKSPACE/$PROJECT_PATH" \
+            -buildTarget Android \
+            -executeMethod BuildScript.BuildAndroidEmulator \
+            -demoBundleId com.onesignal.sdkdemo
+
+      - name: Upload APK (FID off)
         uses: actions/upload-artifact@v7
         with:
-          name: demo-apk${{ matrix.fid == 'off' && '-fid-off' || '' }}
+          name: demo-apk-fid-off
           path: examples/demo/Build/Android/onesignal-demo.apk
           retention-days: 1
           compression-level: 0
+
+      - name: Enable Firebase Installation IDs
+        run: printf '%s\n' '-define:FIREBASE_INSTALLATION_ID_ENABLED' >> "$PROJECT_PATH/Assets/csc.rsp"
+
+      - name: Write google-services.json
+        uses: OneSignal/sdk-shared/.github/actions/setup-google-services@main
+        with:
+          google-services-json: ${{ secrets.APPIUM_GOOGLE_SERVICES_JSON }}
+          path: examples/demo/google-services.json
+
+      - name: Build APK (FID on)
+        run: |
+          "$UNITY_EDITOR" -nographics -quit -logFile - \
+            -projectPath "$GITHUB_WORKSPACE/$PROJECT_PATH" \
+            -buildTarget Android \
+            -executeMethod BuildScript.BuildAndroidEmulator \
+            -demoBundleId com.onesignal.sdkdemo
+
+      - name: Upload APK (FID on)
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-apk
+          path: examples/demo/Build/Android/onesignal-demo.apk
+          retention-days: 1
+          compression-level: 0
+
+      - name: Return Unity seat
+        if: always()
+        uses: ./.github/actions/unity-return
+        with:
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
 
   build-ios:
     # Runs after the Android builds so CI holds at most one of the Unity
@@ -150,13 +169,26 @@ jobs:
           key: deriveddata-${{ runner.os }}-${{ hashFiles('examples/demo/Packages/manifest.json', 'examples/demo/Assets/csc.rsp', 'examples/demo/ProjectSettings/ProjectVersion.txt', 'examples/demo/ProjectSettings/ProjectSettings.asset', 'com.onesignal.unity.ios/Editor/**', 'com.onesignal.unity.core/Editor/**', 'examples/demo/iOS/ExportOptions.plist') }}
           restore-keys: deriveddata-${{ runner.os }}-
 
-      - name: Export Xcode project from Unity
-        uses: ./.github/actions/unity-build
+      - name: Set up Unity
+        uses: ./.github/actions/unity-setup
         with:
-          target: iOS
           module: ios
-          execute-method: BuildScript.BuildiOSDevice
-          editor-args: -demoBundleId com.onesignal.sdkdemo -demoTeamId DL8TF3X4K3
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Export Xcode project from Unity
+        run: |
+          "$UNITY_EDITOR" -nographics -quit -logFile - \
+            -projectPath "$GITHUB_WORKSPACE/examples/demo" \
+            -buildTarget iOS \
+            -executeMethod BuildScript.BuildiOSDevice \
+            -demoBundleId com.onesignal.sdkdemo \
+            -demoTeamId DL8TF3X4K3
+
+      - name: Return Unity seat
+        if: always()
+        uses: ./.github/actions/unity-return
+        with:
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 

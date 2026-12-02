@@ -1,0 +1,21 @@
+name: "Unity return"
+description: "Returns the Unity seat activated by unity-setup. Run with if: always() so ephemeral runners don't keep one of the seat's two activations."
+inputs:
+  username:
+    description: "Unity ID email of the account the seat is assigned to"
+    required: true
+  password:
+    description: "Unity ID password of the account the seat is assigned to"
+    required: true
+runs:
+  using: "composite"
+  steps:
+    - name: Return Unity seat
+      if: env.UNITY_LICENSING_CLIENT != ''
+      shell: bash
+      env:
+        UNITY_USERNAME: ${{ inputs.username }}
+        UNITY_PASSWORD: ${{ inputs.password }}
+      run: |
+        "$UNITY_LICENSING_CLIENT" --deactivate-all \
+          --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD"
