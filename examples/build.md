@@ -204,6 +204,7 @@ In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), UI stat
 - `DemoToast.Show(string message)` takes ONLY a message -- no root argument. Section controllers call it directly, e.g. `DemoToast.Show($"Outcome sent: {name}")` (`OutcomesSectionController.cs`, `CustomEventsSectionController.cs`, `LocationSectionController.cs`).
 - Replace-on-show: `Show(...)` calls `_hideSchedule?.Pause()` and `_container?.RemoveFromHierarchy()` before creating a new container, then schedules `Hide()` after `DurationMs`.
 - Duration is the static constant `public const int DurationMs = 3000;` (milliseconds).
+- The toast sits 32px plus the bottom system bar inset (`SystemBars.Insets.bottom` scaled to panel units) above the screen bottom, so it clears the navigation bar.
 - `AppViewModel` does not expose toast events or hold toast state. `HomeScreenController` does not subscribe to a toast event -- sections call `DemoToast` directly.
 
 ### Secondary Screen
@@ -267,6 +268,7 @@ Unity-specific considerations:
 - Fonts: Google Sans Flex static TTFs (Regular, Medium, SemiBold, Bold) under `Assets/Resources/Fonts/`, one per weight, applied with `-unity-font-definition: resource("Fonts/GoogleSansFlex-<Weight>")`. License at `Assets/Licenses/GoogleSansFlex-OFL.txt`
 - Log timestamps use `<mspace>` rich text for tabular digits
 - Copy buttons (`SectionBuilder.CreateInlineKeyValue(..., copyable: true)`) call `Clipboard.Copy`, which writes `GUIUtility.systemCopyBuffer` and shows a "Copied {label}" toast except on Android 13+, where the OS shows its own preview
+- Copy buttons have a 48px touch target with negative margins so the row stays 24px tall, and pass `Copy {label}` to `AccessibilityBridge.RegisterE2ETapTarget` as the Android content description (the button text is an icon glyph)
 
 PanelSettings (`Assets/UI/PanelSettings.asset`):
 - ScaleMode: `ScaleWithScreenSize`

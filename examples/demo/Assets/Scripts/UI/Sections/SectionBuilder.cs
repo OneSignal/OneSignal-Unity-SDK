@@ -223,7 +223,6 @@ namespace OneSignalDemo.UI.Sections
             if (copyable)
             {
                 void Copy() => Clipboard.Copy(valueLabel.userData as string, key);
-                // The a11y bridge labels elements by name, so this reads "Copy {label}".
                 var copyButton = new Button(Copy);
                 copyButton.name = $"Copy {key}";
                 copyButton.text = MaterialIcons.ContentCopy;
@@ -231,7 +230,8 @@ namespace OneSignalDemo.UI.Sections
                 AccessibilityBridge.RegisterE2ETapTarget(
                     copyButton,
                     () => copyButton.resolvedStyle.display != DisplayStyle.None,
-                    Copy
+                    Copy,
+                    copyButton.name
                 );
                 row.Add(copyButton);
             }

@@ -362,11 +362,11 @@
     color: var(--os-grey-500);
 }
 
-/* 24px box around a 14px glyph; the negative margin keeps the glyph on the card padding. */
+/* 48px touch target around a 14px glyph; negative margins keep the row height and glyph position. */
 .copy-button {
-    width: 24px;
-    height: 24px;
-    margin: 0 -5px 0 3px;
+    width: 48px;
+    height: 48px;
+    margin: -12px -17px -12px -9px;
     padding: 0;
     border-width: 0;
     background-color: rgba(0, 0, 0, 0);

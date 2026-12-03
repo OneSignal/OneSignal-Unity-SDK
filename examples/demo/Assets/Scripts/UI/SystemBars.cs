@@ -180,8 +180,9 @@ namespace OneSignalDemo.UI
                 }
                 else
                 {
-                    _topInset = insets.Call<int>("getSystemWindowInsetTop");
-                    _bottomInset = insets.Call<int>("getSystemWindowInsetBottom");
+                    // Stable insets exclude the keyboard, matching Type.systemBars() above.
+                    _topInset = insets.Call<int>("getStableInsetTop");
+                    _bottomInset = insets.Call<int>("getStableInsetBottom");
                 }
             }
         }
