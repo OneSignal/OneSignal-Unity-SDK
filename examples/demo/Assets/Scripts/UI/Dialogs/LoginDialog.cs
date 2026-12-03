@@ -1,16 +1,18 @@
 using System;
+using OneSignalDemo.Services;
 using UnityEngine.UIElements;
 
 namespace OneSignalDemo.UI.Dialogs
 {
     public class LoginDialog : DialogBase
     {
-        private readonly Action<string> _onConfirm;
+        private readonly Action<string, string> _onConfirm;
         private readonly bool _isSwitchUser;
         private TextField _externalIdField;
+        private TextField _jwtField;
         private Button _confirmButton;
 
-        public LoginDialog(Action<string> onConfirm, bool isSwitchUser = false)
+        public LoginDialog(Action<string, string> onConfirm, bool isSwitchUser = false)
         {
             _onConfirm = onConfirm;
             _isSwitchUser = isSwitchUser;
@@ -33,6 +35,21 @@ namespace OneSignalDemo.UI.Dialogs
             _externalIdField.AddToClassList("input-field");
             _externalIdField.RegisterValueChangedCallback(_ => ValidateInput());
             container.Add(_externalIdField);
+
+            if (DotEnv.ShowJwt)
+            {
+                var jwtLabel = new Label("JWT Token (optional)");
+                jwtLabel.AddToClassList("input-label");
+                jwtLabel.AddToClassList("text-body-small");
+                container.Add(jwtLabel);
+
+                _jwtField = new TextField { multiline = true };
+                _jwtField.name = "login_user_jwt_input";
+                _jwtField.AddToClassList("input-field");
+                _jwtField.AddToClassList("input-field--jwt");
+                _jwtField.verticalScrollerVisibility = ScrollerVisibility.Auto;
+                container.Add(_jwtField);
+            }
 
             var actions = new VisualElement();
             actions.AddToClassList("dialog-actions");
@@ -58,7 +75,7 @@ namespace OneSignalDemo.UI.Dialogs
             if (!string.IsNullOrEmpty(value))
             {
                 _externalIdField?.Blur();
-                _onConfirm?.Invoke(value);
+                _onConfirm?.Invoke(value, _jwtField?.value);
                 Dismiss();
             }
         }

@@ -34,7 +34,7 @@ namespace OneSignalDemo.UI.Sections
 
             section.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "SEND OUTCOME",
+                    "Send Outcome",
                     "send_outcome_button",
                     ShowOutcomeDialog
                 )

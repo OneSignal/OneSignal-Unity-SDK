@@ -114,6 +114,11 @@ namespace OneSignalDemo.UI
             var statusSpacer = _root.Q("status_bar_spacer");
             if (statusSpacer != null)
                 statusSpacer.style.height = top;
+
+            // The list scrolls behind the navigation bar / home indicator; this inset
+            // lets the last item scroll clear of it.
+            float bottom = safe.yMin * scale;
+            _contentRoot.style.paddingBottom = 16 + bottom;
         }
 
         private void BuildScreen()
@@ -225,12 +230,11 @@ namespace OneSignalDemo.UI
             _contentRoot.Add(_liveActivitiesSection.Root);
 #endif
 
-            var nextButton = SectionBuilder.CreatePrimaryButton(
-                "NEXT SCREEN",
+            var nextButton = SectionBuilder.CreateSecondaryButton(
+                "Next Screen",
                 "next_screen_button",
                 () => SceneManager.LoadScene("Secondary")
             );
-            nextButton.style.marginTop = 24;
             _contentRoot.Add(nextButton);
         }
 

@@ -67,6 +67,13 @@ namespace OneSignalDemo.Services
         public static bool IsE2EMode =>
             string.Equals(Get("E2E_MODE"), "true", StringComparison.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// Shows the JWT UI. The Unity SDK only exposes Login with a JWT so far, so this
+        /// adds the Login dialog's JWT field and nothing else.
+        /// </summary>
+        public static bool ShowJwt =>
+            string.Equals(Get("SHOW_JWT"), "true", StringComparison.OrdinalIgnoreCase);
+
         private static string ReadEnvContent()
         {
 #if UNITY_EDITOR

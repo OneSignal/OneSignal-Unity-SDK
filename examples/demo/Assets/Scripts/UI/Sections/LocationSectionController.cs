@@ -45,15 +45,15 @@ namespace OneSignalDemo.UI.Sections
             section.Add(buttonGrid);
             buttonGrid.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "PROMPT LOCATION",
+                    "Prompt Location",
                     "prompt_location_button",
                     () => _viewModel.PromptLocation()
                 )
             );
 
             buttonGrid.Add(
-                SectionBuilder.CreatePrimaryButton(
-                    "CHECK LOCATION",
+                SectionBuilder.CreateSecondaryButton(
+                    "Check Location",
                     "check_location_button",
                     () =>
                     {

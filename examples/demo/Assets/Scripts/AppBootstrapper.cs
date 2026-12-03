@@ -14,7 +14,7 @@ namespace OneSignalDemo
     public class AppBootstrapper : MonoBehaviour
     {
         private const string Tag = "AppBootstrapper";
-        private const string DefaultAppId = "1154c350-e715-4b71-a58b-1b84b6745baa";
+        public const string DefaultAppId = "1154c350-e715-4b71-a58b-1b84b6745baa";
 
         [SerializeField]
         private AppViewModel _viewModel;
@@ -179,7 +179,7 @@ namespace OneSignalDemo
 
         private void OnNotificationClicked(object sender, NotificationClickEventArgs e) =>
             LogService.Show(
-                $"Notification click: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
+                $"Notif click: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
             );
 
         private void OnNotificationForegroundWillDisplay(
@@ -188,7 +188,7 @@ namespace OneSignalDemo
         )
         {
             LogService.Show(
-                $"Notification foregroundWillDisplay: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
+                $"Notif willDisplay: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
             );
             e.Notification.Display();
         }

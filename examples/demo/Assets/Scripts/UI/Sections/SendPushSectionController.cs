@@ -35,7 +35,7 @@ namespace OneSignalDemo.UI.Sections
             section.Add(buttonGrid);
             buttonGrid.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "SIMPLE",
+                    "Simple",
                     "send_simple_button",
                     () => _viewModel.SendNotification(NotificationType.Simple)
                 )
@@ -43,31 +43,31 @@ namespace OneSignalDemo.UI.Sections
 
             buttonGrid.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "WITH IMAGE",
+                    "With Image",
                     "send_image_button",
                     () => _viewModel.SendNotification(NotificationType.WithImage)
                 )
             );
 
             buttonGrid.Add(
-                SectionBuilder.CreatePrimaryButton(
-                    "WITH SOUND",
+                SectionBuilder.CreateSecondaryButton(
+                    "With Sound",
                     "send_sound_button",
                     () => _viewModel.SendNotification(NotificationType.WithSound)
                 )
             );
 
             buttonGrid.Add(
-                SectionBuilder.CreatePrimaryButton(
-                    "CUSTOM",
+                SectionBuilder.CreateSecondaryButton(
+                    "Custom",
                     "send_custom_button",
                     ShowCustomNotificationDialog
                 )
             );
 
             buttonGrid.Add(
-                SectionBuilder.CreateDestructiveButton(
-                    "CLEAR ALL",
+                SectionBuilder.CreateSecondaryButton(
+                    "Clear All",
                     "clear_all_button",
                     () => _viewModel.ClearAllNotifications()
                 )

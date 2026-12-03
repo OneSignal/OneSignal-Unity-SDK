@@ -33,7 +33,7 @@ namespace OneSignalDemo.UI.Sections
 
             section.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "TRACK EVENT",
+                    "Track Event",
                     "track_event_button",
                     ShowTrackEventDialog
                 )

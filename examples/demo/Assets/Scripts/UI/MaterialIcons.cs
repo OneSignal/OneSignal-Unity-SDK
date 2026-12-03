@@ -17,5 +17,6 @@ namespace OneSignalDemo.UI
         public const string ExpandMore = "\uE5CF";
         public const string ExpandLess = "\uE5CE";
         public const string Check = "\uE5CA";
+        public const string ContentCopy = "\uE14D";
     }
 }

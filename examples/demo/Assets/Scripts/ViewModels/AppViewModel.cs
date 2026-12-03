@@ -53,7 +53,7 @@ namespace OneSignalDemo.ViewModels
             "Order delivered!",
         };
         private static readonly string[] LiveActivityETAs = { "15 min", "10 min", "" };
-        private static readonly string[] LiveActivityStatusLabels = { "PREPARING", "ON THE WAY", "DELIVERED" };
+        private static readonly string[] LiveActivityStatusLabels = { "Preparing", "On the Way", "Delivered" };
 
         public string AppId => _appId;
         public bool ConsentRequired => _consentRequired;
@@ -140,19 +140,21 @@ namespace OneSignalDemo.ViewModels
             }
         }
 
-        public void LoginUser(string externalUserId)
+        public void LoginUser(string externalUserId, string jwt = null)
         {
             externalUserId = externalUserId?.Trim();
             if (string.IsNullOrEmpty(externalUserId))
                 return;
+            jwt = string.IsNullOrWhiteSpace(jwt) ? null : jwt.Trim();
 
             ClearUserData();
             SetLoading(true);
 
             try
             {
-                OneSignal.Login(externalUserId);
+                OneSignal.Login(externalUserId, jwt);
                 _prefs.ExternalUserId = externalUserId;
+                _prefs.Jwt = jwt ?? "";
                 _externalUserId = externalUserId;
                 ResetLanguagePicker();
 
@@ -175,6 +177,7 @@ namespace OneSignalDemo.ViewModels
 
             _externalUserId = "";
             _prefs.ExternalUserId = "";
+            _prefs.Jwt = "";
             ClearUserData();
             ResetLanguagePicker();
 
@@ -580,10 +583,14 @@ namespace OneSignalDemo.ViewModels
             try
             {
                 var onesignalId = OneSignal.User.OneSignalId;
-                if (string.IsNullOrEmpty(onesignalId))
+                var jwt = _prefs.Jwt;
+                var useJwt = !string.IsNullOrEmpty(jwt) && !string.IsNullOrEmpty(_externalUserId);
+                if (!useJwt && string.IsNullOrEmpty(onesignalId))
                     return;
 
-                var userData = await _apiService.FetchUser(onesignalId);
+                var userData = useJwt
+                    ? await _apiService.FetchUserByExternalId(_externalUserId, jwt)
+                    : await _apiService.FetchUser(onesignalId);
                 if (userData == null)
                     return;
 

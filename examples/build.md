@@ -225,7 +225,8 @@ In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), UI stat
 
 ### Environment / secrets
 - `Assets/StreamingAssets/.env` is loaded at startup via `DotEnv.Load()` (`Assets/Scripts/Services/DotEnv.cs`). In the Editor, `DotEnv` reads `<project>/.env` directly; on Android it reads via `AssetManager.open(".env")`.
-- Recognized keys: `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY`, `ONESIGNAL_ANDROID_CHANNEL_ID`, `E2E_MODE`.
+- Recognized keys: `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY`, `ONESIGNAL_ANDROID_CHANNEL_ID`, `E2E_MODE`, `SHOW_JWT`.
+- `SHOW_JWT=true` adds an optional JWT field to the Login dialog; login then calls `OneSignal.Login(externalId, jwt)` and the user fetch uses `GET /users/by/external_id/{id}` with `Authorization: Bearer <jwt>`.
 - `AppBootstrapper.Start()` calls `DotEnv.Load()` BEFORE `OneSignal.Initialize`. `CopyEnvPreBuild` copies `.env` into StreamingAssets when it exists. When `ONESIGNAL_APP_ID` is missing or empty, `AppBootstrapper` uses the shared example app `1154c350-e715-4b71-a58b-1b84b6745baa`.
 
 ### Android package and Firebase
@@ -260,6 +261,10 @@ Unity-specific considerations:
 - USS does not support CSS `gap`; use `margin` on child elements instead
 - Override `.unity-base-text-field__input` on `.input-field` to remove default background/border
 - Hide scrollbars by collapsing `Scroller` elements to 0 width/height (touch scrolling still works)
+- No sibling (`+`) or `:last-child` selectors: sections give every child after the header an 8px `margin-top`, and button grids move it onto their buttons
+- Fonts: Google Sans Flex static TTFs (Regular, Medium, SemiBold, Bold) under `Assets/Resources/Fonts/`, one per weight, applied with `-unity-font-definition: resource("Fonts/GoogleSansFlex-<Weight>")`. License at `Assets/Licenses/GoogleSansFlex-OFL.txt`
+- Log timestamps use `<mspace>` rich text for tabular digits
+- Copy buttons (`SectionBuilder.CreateInlineKeyValue(..., copyable: true)`) call `Clipboard.Copy`, which writes `GUIUtility.systemCopyBuffer` and shows a "Copied {label}" toast except on Android 13+, where the OS shows its own preview
 
 PanelSettings (`Assets/UI/PanelSettings.asset`):
 - ScaleMode: `ScaleWithScreenSize`
@@ -270,7 +275,7 @@ PanelSettings (`Assets/UI/PanelSettings.asset`):
 ### Safe Area
 
 - `HomeScreenController.ApplySafeArea()` and `SecondaryScreenController.ApplySafeArea()` read `Screen.safeArea` every frame in `Update()`.
-- Only the top inset is applied: sets the height of the `status_bar_spacer` element above the app bar. No bottom padding is added.
+- The top inset sets the height of the `status_bar_spacer` element above the app bar. The bottom inset is added to the scroll content's bottom padding.
 - Guards against NaN/zero values from `resolvedStyle.height` before computing scale.
 - On Android, `androidRenderOutsideSafeArea` is disabled so the spacer calculates to 0.
 - On iOS, the spacer handles the notch/Dynamic Island inset.

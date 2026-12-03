@@ -40,7 +40,6 @@ namespace OneSignalDemo.UI.Sections
             {
                 card.style.paddingTop = 6;
                 card.style.paddingBottom = 6;
-                card.style.marginBottom = 4;
             }
             _listContainer = new VisualElement();
             _listContainer.name = "triggers_list";
@@ -51,37 +50,27 @@ namespace OneSignalDemo.UI.Sections
             section.Add(buttonGrid);
 
             var addButton = SectionBuilder.CreatePrimaryButton(
-                "ADD TRIGGER",
+                "Add Trigger",
                 "add_trigger_button",
                 ShowAddTriggerDialog
             );
-            if (DotEnv.IsE2EMode)
-            {
-                addButton.style.minHeight = 40;
-                addButton.style.marginBottom = 4;
-            }
             buttonGrid.Add(addButton);
-            var addMultipleButton = SectionBuilder.CreatePrimaryButton(
-                "ADD TRIGGERS",
+            var addMultipleButton = SectionBuilder.CreateSecondaryButton(
+                "Add Triggers",
                 "add_multiple_triggers_button",
                 ShowAddMultipleTriggersDialog
             );
-            if (DotEnv.IsE2EMode)
-            {
-                addMultipleButton.style.minHeight = 40;
-                addMultipleButton.style.marginBottom = 4;
-            }
             buttonGrid.Add(addMultipleButton);
 
-            _removeSelectedButton = SectionBuilder.CreateDestructiveButton(
-                "REMOVE TRIGGERS",
+            _removeSelectedButton = SectionBuilder.CreateSecondaryButton(
+                "Remove Triggers",
                 "remove_triggers_button",
                 ShowRemoveSelectedTriggersDialog
             );
             buttonGrid.Add(_removeSelectedButton);
 
-            _clearAllButton = SectionBuilder.CreateDestructiveButton(
-                "CLEAR ALL",
+            _clearAllButton = SectionBuilder.CreateSecondaryButton(
+                "Clear All",
                 "clear_triggers_button",
                 () => _viewModel.ClearAllTriggers()
             );
