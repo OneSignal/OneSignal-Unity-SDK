@@ -29,9 +29,11 @@ App icon generation: run `generate-icons.sh` which downloads the padded icon and
 - Android: creates an androidlib at `Assets/Plugins/Android/AppIcon.androidlib/`
 - iOS: generates icons into `Assets/AppIcons/iOS/`, a build post-processor (`Assets/App/Editor/iOS/IconSetter.cs`) copies them into the Xcode project at build time
 
-Android status bar:
-- Project settings: `androidStartInFullscreen: 0`, `androidRenderOutsideSafeArea: 0`
-- At runtime, set `Screen.fullScreen = false` and call `Window.addFlags(FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)`, `Window.clearFlags(FLAG_TRANSLUCENT_STATUS)`, and `Window.setStatusBarColor()` via `AndroidJavaObject`
+Android system bars (edge-to-edge), in `Assets/Scripts/UI/SystemBars.cs`:
+- Project settings: `androidStartInFullscreen: 0`, `androidRenderOutsideSafeArea: 0`. At runtime, `Screen.fullScreen = false`
+- Window: transparent status and navigation bars, `setDecorFitsSystemWindows(false)`, nav bar contrast off, light navigation bar appearance (dark handle)
+- Unity pads its root `FrameLayout` by the system bar insets on every layout pass, which letterboxes the render surface. A layout listener gives the child view matching negative margins so the surface fills the window, and records the insets for `SystemBars.Insets`
+- Unity still offsets pointer positions by that padding, so `PanelSettings.SetScreenToPanelSpaceFunction` adds it back
 
 SDK reference via local path in `Packages/manifest.json`:
 ```json
@@ -274,10 +276,11 @@ PanelSettings (`Assets/UI/PanelSettings.asset`):
 
 ### Safe Area
 
-- `HomeScreenController.ApplySafeArea()` and `SecondaryScreenController.ApplySafeArea()` read `Screen.safeArea` every frame in `Update()`.
+- `HomeScreenController.ApplySafeArea()` and `SecondaryScreenController.ApplySafeArea()` read `SystemBars.Insets` every frame in `Update()` (native insets on Android, `Screen.safeArea` elsewhere).
 - The top inset sets the height of the `status_bar_spacer` element above the app bar. The bottom inset is added to the scroll content's bottom padding.
 - Guards against NaN/zero values from `resolvedStyle.height` before computing scale.
-- On Android, `androidRenderOutsideSafeArea` is disabled so the spacer calculates to 0.
+- On Android, the spacer fills the space behind the transparent status bar with the app bar color, and the list scrolls behind the navigation bar.
+- Dialogs anchor below the same top inset; their backdrop covers both system bars.
 - On iOS, the spacer handles the notch/Dynamic Island inset.
 
 ---
