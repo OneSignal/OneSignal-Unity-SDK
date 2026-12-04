@@ -64,12 +64,6 @@ Have an iOS simulator booted, then run:
 ./run-ios.sh
 ```
 
-Recent macOS ships `openrsync` as `/usr/bin/rsync`, which fails the CocoaPods "Copy XCFrameworks" build phase (`renameat: No such file or directory` on the OneSignal dSYM). Install a real rsync once and `run-ios.sh` will prefer it automatically:
-
-```sh
-brew install rsync
-```
-
 Useful options:
 
 ```sh
@@ -80,7 +74,7 @@ Useful options:
 
 Set `UNITY_PATH` if you want to use a specific Unity executable.
 
-The iOS script generates a minimal Podfile when External Dependency Manager does not create one, then runs `pod install` and builds the generated Xcode workspace.
+The iOS script builds the generated Xcode project. Xcode resolves the OneSignal Swift package during the build.
 
 ## Clean Generated State
 
@@ -90,41 +84,35 @@ Use `clean.sh` when you want to retest setup from the Unity Editor or clear buil
 ./clean.sh
 ```
 
-The script removes Unity-generated folders such as `Build/`, `Library/`, `Temp/`, `Obj/`, `Logs/`, and `UserSettings/`. It also removes the generated OneSignal dependency manifest XML files while preserving their `.meta` files so Unity GUIDs remain stable:
+The script removes Unity-generated folders such as `Build/`, `Library/`, `Temp/`, `Obj/`, `Logs/`, and `UserSettings/`. It also removes the generated OneSignal Android dependency manifest while preserving its `.meta` file so the Unity GUID remains stable:
 
 ```text
 Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml
-Assets/OneSignal/Editor/OneSignaliOSDependencies.xml
 ```
 
-After running it, reopen the project in Unity. The OneSignal Editor setup code should regenerate those manifests from `ProjectSettings/OneSignalSettings.json`, where `disableLocation` is checked in as `true`. Confirm the regenerated files contain the granular no-location dependencies listed below.
+After running it, reopen the project in Unity. The OneSignal Editor setup code should regenerate the manifest from `ProjectSettings/OneSignalSettings.json`, where `disableLocation` is checked in as `true`. Confirm the regenerated file contains the granular no-location dependencies listed below.
 
 ## Native Dependencies
 
-The SDK generates Unity EDM manifests per project at `Assets/OneSignal/Editor/OneSignal{Android,iOS}Dependencies.xml` based on the location flag, so the granular (no-location) dependency set below is what Unity EDM resolves for this demo.
+The SDK picks the native dependencies from the location flag. On Android it generates the Unity EDM manifest at `Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml`. On iOS it links the OneSignal Swift package in the exported Xcode project.
 
 ### Android
 
 The resolver snapshot uses OneSignal native modules without the location artifact:
 
 ```xml
-<package>com.onesignal:core:5.9.5</package>
-<package>com.onesignal:notifications:5.9.5</package>
-<package>com.onesignal:in-app-messages:5.9.5</package>
+<package>com.onesignal:core:5.11.0</package>
+<package>com.onesignal:notifications:5.11.0</package>
+<package>com.onesignal:in-app-messages:5.11.0</package>
 ```
 
 If you force-resolve again, keep the location module disabled.
 
 ### iOS
 
-When location is disabled, iOS uses OneSignal pods without `OneSignalLocation`:
+When location is disabled, the app and `UnityFramework` targets link the `OneSignalFramework` and `OneSignalInAppMessages` products of the [OneSignal-XCFramework](https://github.com/OneSignal/OneSignal-XCFramework) Swift package, without `OneSignalLocation`.
 
-```xml
-<iosPod name="OneSignalXCFramework/OneSignal" version="5.5.3" addToAllTargets="true" />
-<iosPod name="OneSignalXCFramework/OneSignalInAppMessages" version="5.5.3" addToAllTargets="true" />
-```
-
-The notification service extension still uses `OneSignalXCFramework/OneSignalExtension`.
+The notification service extension still links `OneSignalExtension`.
 
 ## App Code
 

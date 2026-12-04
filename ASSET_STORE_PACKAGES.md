@@ -7,8 +7,8 @@ This major-version cutover changes the package identifiers:
 - `com.onesignal.unitysdk.android`
 - `com.onesignal.unitysdk.ios`
 
-Android and iOS depend on the exact same version of Core. All packages require
-Unity 2022.3 or newer.
+Android and iOS depend on the exact same version of Core. From `6.1.0`, all
+packages require Unity 6 (6000.0.23f1) or newer. `6.0.x` supports Unity 2022.3.
 
 ## Release verification
 
@@ -21,7 +21,7 @@ Before uploading a release:
 4. Run Unity package validation for every tarball.
 5. Upload each tarball to the matching technical name in the existing
    multi-package draft.
-6. Install the draft product in clean Unity 2022.3 and current Unity 6
+6. Install the draft product in clean Unity 6.0 LTS and current Unity 6
    projects. Verify dependency resolution, valid signatures, and the absence
    of duplicate assemblies or missing scripts.
 

@@ -6,10 +6,10 @@ The demo uses the bundle ID `com.onesignal.example` on Android and iOS, with App
 
 ## Prerequisites
 
-- [Unity Hub](https://unity.com/download) with Unity `6000.4.11f1` (see `ProjectSettings/ProjectVersion.txt`). The project also opens in Unity 2022.3.
+- [Unity Hub](https://unity.com/download) with Unity `6000.4.11f1` (see `ProjectSettings/ProjectVersion.txt`). The OneSignal packages require Unity 6.
 - Android Build Support and iOS Build Support modules
 - For Android: an Android SDK with `adb` and a running emulator
-- For iOS: macOS, Xcode, CocoaPods, and Rosetta 2 on Apple Silicon (`softwareupdate --install-rosetta --agree-to-license`)
+- For iOS: macOS, Xcode, and Rosetta 2 on Apple Silicon (`softwareupdate --install-rosetta --agree-to-license`)
 
 ## Setup
 
@@ -58,13 +58,13 @@ The scripts build without opening the Editor:
 ```
 
 - `run-android.sh` builds an ARM64 IL2CPP APK to `Build/Android/` and installs and launches it on a running emulator, prompting if several are running. Physical devices aren't supported.
-- `run-ios.sh` generates a simulator Xcode project in `Build/iOS/`, runs `pod install`, builds with `xcodebuild`, and installs and launches it on a booted simulator. If none is booted, it boots the newest available iPhone.
+- `run-ios.sh` generates a simulator Xcode project in `Build/iOS/`, builds it with `xcodebuild` (which resolves the OneSignal Swift package), and installs and launches it on a booted simulator. If none is booted, it boots the newest available iPhone.
 
 Options:
 
 - `--no-install`: build only
 - `--install-only`: install the existing build without rebuilding
-- `--open` (iOS only): open the existing `Build/iOS/Unity-iPhone.xcworkspace` without building
+- `--open` (iOS only): open the existing `Build/iOS` workspace, or the Xcode project if there's no workspace, without building
 
 The scripts use the newest Unity version installed under `/Applications/Unity/Hub/Editor`. Set `UNITY_PATH` to the Unity binary to use a different one, and `ADB` or `ANDROID_HOME` if `adb` isn't found. Build logs are written to `Build/build-android.log` and `Build/build-ios.log`.
 
@@ -111,18 +111,17 @@ Use `clean.sh` to retest setup from the Editor or to clear build artifacts befor
 ./clean.sh
 ```
 
-It removes Unity-generated folders such as `Build/`, `Library/`, `Temp/`, `Obj/`, `Logs/`, and `UserSettings/`. It also removes the generated OneSignal dependency manifests while keeping their `.meta` files so Unity GUIDs stay stable:
+It removes Unity-generated folders such as `Build/`, `Library/`, `Temp/`, `Obj/`, `Logs/`, and `UserSettings/`. It also removes the generated OneSignal Android dependency manifest while keeping its `.meta` file so the Unity GUID stays stable:
 
 ```text
 Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml
-Assets/OneSignal/Editor/OneSignaliOSDependencies.xml
 ```
 
-Reopen the project in Unity afterwards. The OneSignal Editor setup regenerates those manifests for the default location-enabled dependency set.
+Reopen the project in Unity afterwards. The OneSignal Editor setup regenerates the manifest for the default location-enabled dependency set.
 
 ## Unity versions
 
-The demo opens in Unity 2022.3 or Unity 6. The E2E workflow enables Unity 6's Accessibility module only for its automated builds, because that module isn't available in Unity 2022.3.
+The demo requires Unity 6, because the OneSignal packages do. The iOS package adds OneSignal through Unity 6's Swift package APIs. The E2E workflow enables Unity's Accessibility module only for its automated builds.
 
 ## Publishing to the Asset Store
 
