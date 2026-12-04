@@ -40,7 +40,7 @@ namespace OneSignalSDK
 {
     public abstract class OneSignalPlatform
     {
-        public const string VersionHeader = "060000";
+        public const string VersionHeader = "050405";
 
         internal static event Action<string> OnInitialize;
 
