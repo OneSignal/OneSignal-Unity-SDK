@@ -137,7 +137,8 @@ namespace OneSignalDemo.Services
         public static void RegisterE2ETapTarget(
             VisualElement target,
             Func<bool> isEnabled,
-            Action action
+            Action action,
+            string label = null
         )
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -145,7 +146,8 @@ namespace OneSignalDemo.Services
                 return;
             AndroidClickTargets[target] = new AndroidClickTarget(
                 isEnabled ?? (() => true),
-                action
+                action,
+                label
             );
             target.RegisterCallback<DetachFromPanelEvent>(OnAndroidClickTargetDetached);
 #elif UNITY_IOS && !UNITY_EDITOR
@@ -504,6 +506,12 @@ namespace OneSignalDemo.Services
             }
         }
 
+        // The overlay uses this text as the content description, so icon buttons need a label.
+        private static string AndroidLabel(VisualElement el) =>
+            AndroidClickTargets.TryGetValue(el, out var target) && target.Label != null
+                ? target.Label
+                : ExtractValue(el);
+
         private void SyncAndroidNativeAccessibility()
         {
             try
@@ -519,7 +527,7 @@ namespace OneSignalDemo.Services
                     AndroidAccessibilityBridge.CallStatic(
                         "syncElement",
                         el.name,
-                        ExtractValue(el),
+                        AndroidLabel(el),
                         IsVisible(el) && rect.width > 0f && rect.height > 0f,
                         Mathf.RoundToInt(rect.x),
                         Mathf.RoundToInt(rect.y),
@@ -895,11 +903,13 @@ namespace OneSignalDemo.Services
         {
             public readonly Func<bool> IsEnabled;
             public readonly Action Action;
+            public readonly string Label;
 
-            public AndroidClickTarget(Func<bool> isEnabled, Action action)
+            public AndroidClickTarget(Func<bool> isEnabled, Action action, string label)
             {
                 IsEnabled = isEnabled;
                 Action = action;
+                Label = label;
             }
         }
 #endif
@@ -922,7 +932,8 @@ namespace OneSignalDemo.Services
         public static void RegisterE2ETapTarget(
             VisualElement target,
             Func<bool> isEnabled,
-            Action action
+            Action action,
+            string label = null
         ) { }
 
         public static void RequestResync() { }

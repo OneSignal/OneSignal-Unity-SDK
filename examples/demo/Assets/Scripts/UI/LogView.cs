@@ -8,7 +8,7 @@ namespace OneSignalDemo.UI
     {
         public VisualElement Root { get; }
 
-        private readonly Label _headerLabel;
+        private readonly Label _countLabel;
         private readonly Button _toggleButton;
         private readonly ScrollView _body;
         private bool _collapsed;
@@ -22,9 +22,18 @@ namespace OneSignalDemo.UI
             var header = new VisualElement();
             header.AddToClassList("log-header");
 
-            _headerLabel = new Label();
-            _headerLabel.AddToClassList("log-header-label");
-            header.Add(_headerLabel);
+            var title = new Label("Logs");
+            title.AddToClassList("log-header-label");
+            header.Add(title);
+
+            _countLabel = new Label();
+            _countLabel.name = "log_count";
+            _countLabel.AddToClassList("log-count");
+            header.Add(_countLabel);
+
+            var spacer = new VisualElement();
+            spacer.AddToClassList("flex-grow");
+            header.Add(spacer);
 
             var clearButton = new Button(LogService.Clear);
             clearButton.name = "log_clear_button";
@@ -45,6 +54,7 @@ namespace OneSignalDemo.UI
 
             _body = new ScrollView(ScrollViewMode.Vertical);
             _body.AddToClassList("log-body");
+            Root.Add(CreateDivider());
             _body.contentContainer.AddToClassList("log-body-content");
             _body.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             _body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -63,6 +73,15 @@ namespace OneSignalDemo.UI
             ApplyCollapsed();
         }
 
+        private VisualElement _divider;
+
+        private VisualElement CreateDivider()
+        {
+            _divider = new VisualElement();
+            _divider.AddToClassList("log-divider");
+            return _divider;
+        }
+
         private void ToggleCollapsed()
         {
             _collapsed = !_collapsed;
@@ -73,6 +92,7 @@ namespace OneSignalDemo.UI
         private void ApplyCollapsed()
         {
             _body.style.display = _collapsed ? DisplayStyle.None : DisplayStyle.Flex;
+            _divider.style.display = _body.style.display;
             _toggleButton.text = _collapsed ? MaterialIcons.ExpandMore : MaterialIcons.ExpandLess;
             if (!_collapsed)
                 ScrollToEnd();
@@ -82,7 +102,7 @@ namespace OneSignalDemo.UI
         private void Render()
         {
             var entries = LogService.Entries;
-            _headerLabel.text = $"LOGS ({entries.Count})";
+            _countLabel.text = entries.Count.ToString();
             _body.Clear();
 
             if (entries.Count == 0)
@@ -97,7 +117,9 @@ namespace OneSignalDemo.UI
                 var row = new VisualElement();
                 row.AddToClassList("log-entry");
 
-                var time = new Label(entries[i].Time);
+                // TextCore ignores the font's tnum feature, so fix the digit width with <mspace>.
+                var time = new Label($"<mspace=0.6em>{entries[i].Time}</mspace>");
+                time.enableRichText = true;
                 time.AddToClassList("log-entry-time");
                 row.Add(time);
 

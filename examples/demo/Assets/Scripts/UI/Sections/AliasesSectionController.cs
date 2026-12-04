@@ -41,14 +41,14 @@ namespace OneSignalDemo.UI.Sections
             section.Add(buttonGrid);
             buttonGrid.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "ADD ALIAS",
+                    "Add Alias",
                     "add_alias_button",
                     ShowAddAliasDialog
                 )
             );
             buttonGrid.Add(
-                SectionBuilder.CreatePrimaryButton(
-                    "ADD ALIASES",
+                SectionBuilder.CreateSecondaryButton(
+                    "Add Aliases",
                     "add_multiple_aliases_button",
                     ShowAddMultipleAliasesDialog
                 )

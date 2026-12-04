@@ -17,7 +17,7 @@ on:
         required: false
         type: string
       ios_version:
-        description: "New iOS SDK Version (e.g., 1.5.0). Leave blank to skip."
+        description: "Ignored on 5.x: the iOS pod stays on OneSignalXCFramework 5.8.1 because CocoaPods trunk is read-only."
         required: false
         type: string
       target_branch:
@@ -38,7 +38,7 @@ on:
         required: false
         type: string
       ios_version:
-        description: "New iOS SDK Version (e.g., 1.5.0). Leave blank to skip."
+        description: "Ignored on 5.x: the iOS pod stays on OneSignalXCFramework 5.8.1 because CocoaPods trunk is read-only."
         required: false
         type: string
       target_branch:
@@ -135,7 +135,7 @@ jobs:
           git diff --staged --quiet && exit 0
           git commit -m "Update Android SDK to ${VERSION}" && git push
 
-      - name: Update iOS SDK version
+      - name: Skip iOS SDK version
         if: inputs.ios_version != ''
         run: |
           VERSION="${{ inputs.ios_version }}"
@@ -148,11 +148,6 @@ jobs:
           fi
           sed -i -E "s/const string Version = \"[0-9][0-9.]*\"/const string Version = \"$VERSION\"/" com.onesignal.unitysdk.ios/Editor/OneSignaliOSDependencies.cs
           sed -i -E "s/version=\"[0-9][0-9.]*\"/version=\"$VERSION\"/" examples/demo/Assets/OneSignal/Editor/OneSignaliOSDependencies.xml
-
-          # Only commit if there are changes
-          git add -A
-          git diff --staged --quiet && exit 0
-          git commit -m "Update iOS SDK to ${VERSION}" && git push
 
       - name: Update Unity SDK version
         env:
@@ -192,4 +187,4 @@ jobs:
       android_from: ${{ needs.update_version.outputs.android_from }}
       android_to: ${{ inputs.android_version }}
       ios_from: ${{ needs.update_version.outputs.ios_from }}
-      ios_to: ${{ inputs.ios_version }}
+      ios_to: ''

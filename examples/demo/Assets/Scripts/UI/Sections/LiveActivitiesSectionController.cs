@@ -44,8 +44,6 @@ namespace OneSignalDemo.UI.Sections
             _activityIdField.RegisterValueChangedCallback(_ => RefreshButtonStates());
             inputCard.Add(activityIdRow);
 
-            inputCard.Add(SectionBuilder.CreateDivider(true));
-
             var orderNumberRow = CreateInlineInputRow(
                 "Order #",
                 "ORD-1234",
@@ -60,21 +58,21 @@ namespace OneSignalDemo.UI.Sections
             section.Add(buttonGrid);
 
             _startButton = SectionBuilder.CreatePrimaryButton(
-                "START ACTIVITY",
+                "Start Activity",
                 "start_live_activity_button",
                 OnStartTap
             );
             buttonGrid.Add(_startButton);
 
             _updateButton = SectionBuilder.CreatePrimaryButton(
-                $"UPDATE \u2192 {_viewModel.NextStatusLabel}",
+                $"Update \u2192 {_viewModel.NextStatusLabel}",
                 "update_live_activity_button",
                 OnUpdateTap
             );
             buttonGrid.Add(_updateButton);
 
-            _endButton = SectionBuilder.CreateDestructiveButton(
-                "END ACTIVITY",
+            _endButton = SectionBuilder.CreateSecondaryButton(
+                "End Activity",
                 "end_live_activity_button",
                 OnEndTap
             );
@@ -105,7 +103,7 @@ namespace OneSignalDemo.UI.Sections
                 hasActivityId && hasApiKey && !_viewModel.IsLiveActivityUpdating
             );
             if (_updateButton != null)
-                _updateButton.text = $"UPDATE \u2192 {_viewModel.NextStatusLabel}";
+                _updateButton.text = $"Update \u2192 {_viewModel.NextStatusLabel}";
 
             _endButton?.SetEnabled(
                 hasActivityId && hasApiKey && !_viewModel.IsLiveActivityUpdating
@@ -141,11 +139,10 @@ namespace OneSignalDemo.UI.Sections
         )
         {
             var row = new VisualElement();
-            row.AddToClassList("toggle-row");
+            row.AddToClassList("inline-input-row");
 
             var labelElement = new Label(label);
-            labelElement.AddToClassList("toggle-label");
-            labelElement.AddToClassList("text-toggle-label");
+            labelElement.AddToClassList("inline-input-label");
             row.Add(labelElement);
 
             var field = new TextField();

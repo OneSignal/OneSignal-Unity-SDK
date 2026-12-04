@@ -10,7 +10,8 @@ namespace OneSignalDemo.UI.Sections
     {
         private readonly AppViewModel _viewModel;
         private readonly VisualElement _root;
-        private Label _appIdLabel;
+        private VisualElement _guidanceBanner;
+        private VisualElement _appIdRow;
         private SwitchToggle _consentToggle;
         private SwitchToggle _privacyToggle;
         private VisualElement _privacyRow;
@@ -28,35 +29,20 @@ namespace OneSignalDemo.UI.Sections
         {
             var section = SectionBuilder.CreateSection("App", "app_section");
 
-            var appIdCard = SectionBuilder.CreateCard("app_id_card");
-            var appIdRow = SectionBuilder.CreateInlineKeyValue(
+            _guidanceBanner = CreateGuidanceBanner();
+            UpdateGuidanceBanner();
+            section.Add(_guidanceBanner);
+
+            var appCard = SectionBuilder.CreateCard("app_id_card");
+            _appIdRow = SectionBuilder.CreateInlineKeyValue(
                 "App ID",
                 _viewModel.AppId,
-                "app_id"
+                "app_id",
+                copyable: true
             );
-            _appIdLabel = appIdRow.Q<Label>("app_id_value");
-            appIdCard.Add(appIdRow);
-            section.Add(appIdCard);
+            appCard.Add(_appIdRow);
+            appCard.Add(SectionBuilder.CreateDivider());
 
-            var banner = new VisualElement();
-            banner.AddToClassList("card");
-            banner.AddToClassList("guidance-banner");
-            var bannerText = new Label(
-                "Add your own App ID, then rebuild to fully test all functionality."
-            );
-            bannerText.AddToClassList("guidance-text");
-            bannerText.AddToClassList("text-warning");
-            banner.Add(bannerText);
-            var bannerLink = new Label("Get your keys at onesignal.com");
-            bannerLink.AddToClassList("guidance-link");
-            bannerLink.AddToClassList("text-warning-link");
-            bannerLink.RegisterCallback<ClickEvent>(_ =>
-                Application.OpenURL("https://onesignal.com")
-            );
-            banner.Add(bannerLink);
-            section.Add(banner);
-
-            var consentCard = SectionBuilder.CreateCard("consent_card");
             var consentRow = SectionBuilder.CreateToggleRow(
                 "Consent Required",
                 "Require consent before SDK processes data",
@@ -65,13 +51,13 @@ namespace OneSignalDemo.UI.Sections
                 OnConsentRequiredChanged
             );
             _consentToggle = consentRow.Q<SwitchToggle>();
-            consentCard.Add(consentRow);
+            appCard.Add(consentRow);
 
             _privacyDivider = SectionBuilder.CreateDivider();
             _privacyDivider.style.display = _viewModel.ConsentRequired
                 ? DisplayStyle.Flex
                 : DisplayStyle.None;
-            consentCard.Add(_privacyDivider);
+            appCard.Add(_privacyDivider);
 
             _privacyRow = SectionBuilder.CreateToggleRow(
                 "Privacy Consent",
@@ -84,15 +70,40 @@ namespace OneSignalDemo.UI.Sections
             _privacyRow.style.display = _viewModel.ConsentRequired
                 ? DisplayStyle.Flex
                 : DisplayStyle.None;
-            consentCard.Add(_privacyRow);
-            section.Add(consentCard);
+            appCard.Add(_privacyRow);
+            section.Add(appCard);
 
             return section;
         }
 
+        private static VisualElement CreateGuidanceBanner()
+        {
+            var banner = new VisualElement();
+            banner.name = "guidance_banner";
+            banner.AddToClassList("guidance-banner");
+
+            var icon = new Label(MaterialIcons.Info);
+            icon.AddToClassList("guidance-icon");
+            banner.Add(icon);
+
+            var texts = new VisualElement();
+            texts.AddToClassList("guidance-texts");
+            var text = new Label("Set your App ID and rebuild to test all features");
+            text.AddToClassList("guidance-text");
+            texts.Add(text);
+            var link = new Label("Create an app at onesignal.com");
+            link.AddToClassList("guidance-link");
+            link.RegisterCallback<ClickEvent>(_ => Application.OpenURL("https://onesignal.com"));
+            texts.Add(link);
+            banner.Add(texts);
+
+            return banner;
+        }
+
         public void Refresh()
         {
-            _appIdLabel.text = _viewModel.AppId;
+            UpdateGuidanceBanner();
+            SectionBuilder.SetInlineValue(_appIdRow, _viewModel.AppId);
             _consentToggle.SetValueWithoutNotify(_viewModel.ConsentRequired);
             _privacyToggle.SetValueWithoutNotify(_viewModel.PrivacyConsentGiven);
             _privacyDivider.style.display = _viewModel.ConsentRequired
@@ -102,6 +113,12 @@ namespace OneSignalDemo.UI.Sections
                 ? DisplayStyle.Flex
                 : DisplayStyle.None;
         }
+
+        private void UpdateGuidanceBanner() =>
+            _guidanceBanner.style.display =
+                _viewModel.AppId == AppBootstrapper.DefaultAppId
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
 
         private void OnConsentRequiredChanged(bool value) => _viewModel.SetConsentRequired(value);
 

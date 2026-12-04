@@ -60,8 +60,7 @@ namespace OneSignalDemo.UI.Sections
         private readonly AppViewModel _viewModel;
         private readonly VisualElement _dialogRoot;
         private readonly VisualElement _root;
-        private Label _statusValue;
-        private Label _externalIdValue;
+        private VisualElement _externalIdRow;
         private Label _languageValue;
         private VisualElement _languageRow;
         private Button _loginButton;
@@ -81,25 +80,13 @@ namespace OneSignalDemo.UI.Sections
             var section = SectionBuilder.CreateSection("User", "user_section");
 
             var statusCard = SectionBuilder.CreateCard("user_status_card");
-            var statusRow = SectionBuilder.CreateInlineKeyValue(
-                "Status",
-                _viewModel.IsLoggedIn ? "Logged In" : "Anonymous",
-                "user_status"
-            );
-            _statusValue = statusRow.Q<Label>("user_status_value");
-            if (_viewModel.IsLoggedIn)
-                _statusValue.AddToClassList("status-value-green");
-            statusCard.Add(statusRow);
-
-            statusCard.Add(SectionBuilder.CreateDivider());
-
-            var extIdRow = SectionBuilder.CreateInlineKeyValue(
+            _externalIdRow = SectionBuilder.CreateInlineKeyValue(
                 "External ID",
-                _viewModel.IsLoggedIn ? _viewModel.ExternalUserId : "\u2014",
-                "user_external_id"
+                _viewModel.IsLoggedIn ? _viewModel.ExternalUserId : null,
+                "user_external_id",
+                copyable: true
             );
-            _externalIdValue = extIdRow.Q<Label>("user_external_id_value");
-            statusCard.Add(extIdRow);
+            statusCard.Add(_externalIdRow);
 
             statusCard.Add(SectionBuilder.CreateDivider());
 
@@ -123,7 +110,7 @@ namespace OneSignalDemo.UI.Sections
             section.Add(statusCard);
 
             _loginButton = SectionBuilder.CreatePrimaryButton(
-                _viewModel.IsLoggedIn ? "SWITCH USER" : "LOGIN USER",
+                _viewModel.IsLoggedIn ? "Switch User" : "Login User",
                 "login_user_button",
                 ShowLoginDialog
             );
@@ -131,8 +118,8 @@ namespace OneSignalDemo.UI.Sections
             section.Add(buttonGrid);
             buttonGrid.Add(_loginButton);
 
-            _logoutButton = SectionBuilder.CreateDestructiveButton(
-                "LOGOUT USER",
+            _logoutButton = SectionBuilder.CreateSecondaryButton(
+                "Logout User",
                 "logout_user_button",
                 () => _viewModel.LogoutUser()
             );
@@ -147,7 +134,7 @@ namespace OneSignalDemo.UI.Sections
         private void ShowLoginDialog()
         {
             var dialog = new LoginDialog(
-                externalId => _viewModel.LoginUser(externalId),
+                (externalId, jwt) => _viewModel.LoginUser(externalId, jwt),
                 _viewModel.IsLoggedIn
             );
             dialog.Show(_dialogRoot);
@@ -182,13 +169,13 @@ namespace OneSignalDemo.UI.Sections
 
         public void Refresh()
         {
-            _statusValue.text = _viewModel.IsLoggedIn ? "Logged In" : "Anonymous";
-            _statusValue.EnableInClassList("status-value-green", _viewModel.IsLoggedIn);
-
-            _externalIdValue.text = _viewModel.IsLoggedIn ? _viewModel.ExternalUserId : "\u2014";
+            SectionBuilder.SetInlineValue(
+                _externalIdRow,
+                _viewModel.IsLoggedIn ? _viewModel.ExternalUserId : null
+            );
             _languageValue.text = LanguageName(_viewModel.Language);
 
-            _loginButton.text = _viewModel.IsLoggedIn ? "SWITCH USER" : "LOGIN USER";
+            _loginButton.text = _viewModel.IsLoggedIn ? "Switch User" : "Login User";
             _logoutButton.style.display = _viewModel.IsLoggedIn
                 ? DisplayStyle.Flex
                 : DisplayStyle.None;

@@ -1,0 +1,97 @@
+name: "Unity setup"
+description: "Provides a Unity Editor and activates the Unity seat. Sets UNITY_EDITOR to a batch-mode Editor command; pair with unity-return."
+inputs:
+  project-path:
+    description: "Path to the Unity project, used to read its Editor version"
+    required: false
+    default: "examples/demo"
+  module:
+    description: "Editor module to install with the Unity CLI (e.g. ios). Leave empty inside a unityci/editor container, which already has the Editor."
+    required: false
+    default: ""
+  username:
+    description: "Unity ID email of the account the seat is assigned to"
+    required: true
+  password:
+    description: "Unity ID password of the account the seat is assigned to"
+    required: true
+  cli-version:
+    description: "Unity CLI version to install"
+    required: false
+    default: "1.1.0"
+runs:
+  using: "composite"
+  steps:
+    - name: Install Unity CLI
+      if: inputs.module != ''
+      shell: bash
+      env:
+        UNITY_CLI_VERSION: ${{ inputs.cli-version }}
+        UNITY_CLI_HOME: ${{ runner.temp }}/unity-cli
+      run: |
+        curl -fsSL https://unity.com/install.sh | bash
+        echo "$UNITY_CLI_HOME/bin" >> "$GITHUB_PATH"
+        {
+          echo "UNITY_NON_INTERACTIVE=1"
+          echo "UNITY_NO_UPDATE_CHECK=1"
+          echo "UNITY_FORMAT=github"
+        } >> "$GITHUB_ENV"
+
+    - name: Install Unity Editor
+      if: inputs.module != ''
+      shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.project-path }}
+        MODULE: ${{ inputs.module }}
+      run: |
+        version="$(sed -n 's/^m_EditorVersion: //p' "$PROJECT_PATH/ProjectSettings/ProjectVersion.txt")"
+        unity install "$version" --yes --accept-eula --child-modules --module "$MODULE"
+
+        location="$(unity editors -i --json | jq -r --arg v "$version" '.data.items[] | select(.version == $v) | .location' | sed -n 1p)"
+        case "$location" in
+          *.app) binary="$location/Contents/MacOS/Unity" ;;
+          *) binary="$location/Editor/Unity" ;;
+        esac
+
+        wrapper="$RUNNER_TEMP/unity-editor"
+        printf '#!/usr/bin/env bash\nexec %q -batchmode "$@"\n' "$binary" > "$wrapper"
+        chmod +x "$wrapper"
+        echo "UNITY_EDITOR=$wrapper" >> "$GITHUB_ENV"
+        echo "UNITY_EDITOR_ROOT=$location" >> "$GITHUB_ENV"
+
+    - name: Use container Editor
+      if: inputs.module == ''
+      shell: bash
+      run: |
+        if [ -z "${UNITY_PATH:-}" ] || ! command -v unity-editor >/dev/null; then
+          echo "::error::No module given and no unityci/editor container Editor found"
+          exit 1
+        fi
+        echo "UNITY_EDITOR=unity-editor" >> "$GITHUB_ENV"
+        echo "UNITY_EDITOR_ROOT=$UNITY_PATH" >> "$GITHUB_ENV"
+
+    # The Unity CLI can only activate a license for a user signed in through a
+    # browser, and serial activation's license-file step times out on macOS
+    # runners, so the Editor's licensing client activates the seat assigned
+    # to the account instead.
+    - name: Activate Unity seat
+      shell: bash
+      env:
+        UNITY_USERNAME: ${{ inputs.username }}
+        UNITY_PASSWORD: ${{ inputs.password }}
+      run: |
+        client="$(find "$UNITY_EDITOR_ROOT" -type f -name Unity.Licensing.Client -perm -u+x | sort | sed -n 1p)"
+        if [ -z "$client" ]; then
+          echo "::error::Unity.Licensing.Client not found under $UNITY_EDITOR_ROOT"
+          exit 1
+        fi
+        echo "UNITY_LICENSING_CLIENT=$client" >> "$GITHUB_ENV"
+
+        for attempt in 1 2 3; do
+          if "$client" --activate-all --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD"; then
+            exit 0
+          fi
+          echo "::warning::Unity seat activation attempt $attempt failed"
+          sleep 15
+        done
+        exit 1

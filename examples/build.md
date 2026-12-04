@@ -29,9 +29,11 @@ App icon generation: run `generate-icons.sh` which downloads the padded icon and
 - Android: creates an androidlib at `Assets/Plugins/Android/AppIcon.androidlib/`
 - iOS: generates icons into `Assets/AppIcons/iOS/`, a build post-processor (`Assets/App/Editor/iOS/IconSetter.cs`) copies them into the Xcode project at build time
 
-Android status bar:
-- Project settings: `androidStartInFullscreen: 0`, `androidRenderOutsideSafeArea: 0`
-- At runtime, set `Screen.fullScreen = false` and call `Window.addFlags(FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)`, `Window.clearFlags(FLAG_TRANSLUCENT_STATUS)`, and `Window.setStatusBarColor()` via `AndroidJavaObject`
+Android system bars (edge-to-edge), in `Assets/Scripts/UI/SystemBars.cs`:
+- Project settings: `androidStartInFullscreen: 0`, `androidRenderOutsideSafeArea: 0`. At runtime, `Screen.fullScreen = false`
+- Window: transparent status and navigation bars, `setDecorFitsSystemWindows(false)`, nav bar contrast off, light navigation bar appearance (dark handle)
+- Unity pads its root `FrameLayout` by the system bar insets on every layout pass, which letterboxes the render surface. A layout listener gives the child view matching negative margins so the surface fills the window, and records the insets for `SystemBars.Insets`
+- Unity still offsets pointer positions by that padding, so `PanelSettings.SetScreenToPanelSpaceFunction` adds it back
 
 SDK reference via local path in `Packages/manifest.json`:
 ```json
@@ -202,6 +204,7 @@ In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), UI stat
 - `DemoToast.Show(string message)` takes ONLY a message -- no root argument. Section controllers call it directly, e.g. `DemoToast.Show($"Outcome sent: {name}")` (`OutcomesSectionController.cs`, `CustomEventsSectionController.cs`, `LocationSectionController.cs`).
 - Replace-on-show: `Show(...)` calls `_hideSchedule?.Pause()` and `_container?.RemoveFromHierarchy()` before creating a new container, then schedules `Hide()` after `DurationMs`.
 - Duration is the static constant `public const int DurationMs = 3000;` (milliseconds).
+- The toast sits 32px plus the bottom system bar inset (`SystemBars.Insets.bottom` scaled to panel units) above the screen bottom, so it clears the navigation bar.
 - `AppViewModel` does not expose toast events or hold toast state. `HomeScreenController` does not subscribe to a toast event -- sections call `DemoToast` directly.
 
 ### Secondary Screen
@@ -225,7 +228,8 @@ In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), UI stat
 
 ### Environment / secrets
 - `Assets/StreamingAssets/.env` is loaded at startup via `DotEnv.Load()` (`Assets/Scripts/Services/DotEnv.cs`). In the Editor, `DotEnv` reads `<project>/.env` directly; on Android it reads via `AssetManager.open(".env")`.
-- Recognized keys: `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY`, `ONESIGNAL_ANDROID_CHANNEL_ID`, `E2E_MODE`.
+- Recognized keys: `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY`, `ONESIGNAL_ANDROID_CHANNEL_ID`, `E2E_MODE`, `SHOW_JWT`.
+- `SHOW_JWT=true` adds an optional JWT field to the Login dialog; login then calls `OneSignal.Login(externalId, jwt)` and the user fetch uses `GET /users/by/external_id/{id}` with `Authorization: Bearer <jwt>`.
 - `AppBootstrapper.Start()` calls `DotEnv.Load()` BEFORE `OneSignal.Initialize`. `CopyEnvPreBuild` copies `.env` into StreamingAssets when it exists. When `ONESIGNAL_APP_ID` is missing or empty, `AppBootstrapper` uses the shared example app `1154c350-e715-4b71-a58b-1b84b6745baa`.
 
 ### Android package and Firebase
@@ -260,6 +264,11 @@ Unity-specific considerations:
 - USS does not support CSS `gap`; use `margin` on child elements instead
 - Override `.unity-base-text-field__input` on `.input-field` to remove default background/border
 - Hide scrollbars by collapsing `Scroller` elements to 0 width/height (touch scrolling still works)
+- No sibling (`+`) or `:last-child` selectors: sections give every child after the header an 8px `margin-top`, and button grids move it onto their buttons
+- Fonts: Google Sans Flex static TTFs (Regular, Medium, SemiBold, Bold) under `Assets/Resources/Fonts/`, one per weight, applied with `-unity-font-definition: resource("Fonts/GoogleSansFlex-<Weight>")`. License at `Assets/Licenses/GoogleSansFlex-OFL.txt`
+- Log timestamps use `<mspace>` rich text for tabular digits
+- Copy buttons (`SectionBuilder.CreateInlineKeyValue(..., copyable: true)`) call `Clipboard.Copy`, which writes `GUIUtility.systemCopyBuffer` and shows a "Copied {label}" toast except on Android 13+, where the OS shows its own preview
+- Copy buttons have a 48px touch target with negative margins so the row stays 24px tall, and pass `Copy {label}` to `AccessibilityBridge.RegisterE2ETapTarget` as the Android content description (the button text is an icon glyph)
 
 PanelSettings (`Assets/UI/PanelSettings.asset`):
 - ScaleMode: `ScaleWithScreenSize`
@@ -269,10 +278,11 @@ PanelSettings (`Assets/UI/PanelSettings.asset`):
 
 ### Safe Area
 
-- `HomeScreenController.ApplySafeArea()` and `SecondaryScreenController.ApplySafeArea()` read `Screen.safeArea` every frame in `Update()`.
-- Only the top inset is applied: sets the height of the `status_bar_spacer` element above the app bar. No bottom padding is added.
+- `HomeScreenController.ApplySafeArea()` and `SecondaryScreenController.ApplySafeArea()` read `SystemBars.Insets` every frame in `Update()` (native insets on Android, `Screen.safeArea` elsewhere).
+- The top inset sets the height of the `status_bar_spacer` element above the app bar. The bottom inset is added to the scroll content's bottom padding.
 - Guards against NaN/zero values from `resolvedStyle.height` before computing scale.
-- On Android, `androidRenderOutsideSafeArea` is disabled so the spacer calculates to 0.
+- On Android, the spacer fills the space behind the transparent status bar with the app bar color, and the list scrolls behind the navigation bar.
+- Dialogs anchor below the same top inset; their backdrop covers both system bars.
 - On iOS, the spacer handles the notch/Dynamic Island inset.
 
 ---

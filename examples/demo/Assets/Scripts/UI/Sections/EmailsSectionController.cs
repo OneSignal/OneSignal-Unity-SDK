@@ -41,7 +41,7 @@ namespace OneSignalDemo.UI.Sections
 
             section.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "ADD EMAIL",
+                    "Add Email",
                     "add_email_button",
                     ShowAddEmailDialog
                 )

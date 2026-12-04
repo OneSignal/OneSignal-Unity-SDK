@@ -83,9 +83,8 @@ namespace OneSignalDemo.UI
             if (float.IsNaN(rootHeight) || rootHeight <= 0 || Screen.height <= 0)
                 return;
 
-            var safe = Screen.safeArea;
             float scale = rootHeight / Screen.height;
-            float top = (Screen.height - safe.yMax) * scale;
+            float top = SystemBars.Insets.top * scale;
 
             var statusSpacer = _root.Q("status_bar_spacer");
             if (statusSpacer != null)
