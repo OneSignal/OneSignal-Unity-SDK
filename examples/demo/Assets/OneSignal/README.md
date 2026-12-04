@@ -68,7 +68,7 @@ No scoped npm registry is required.
 ## Platform Configuration
 ### iOS
 After building in Unity and exporting the XCode project follow these steps:
-1. Open `Unity-iPhone.xcworkspace` if the build created one, otherwise `Unity-iPhone.xcodeproj`. External Dependency Manager runs `pod install` during the build, which creates the workspace. Xcode resolves the OneSignal Swift package the first time it opens the project.
+1. Open `Unity-iPhone.xcworkspace` if the build created one, otherwise `Unity-iPhone.xcodeproj`. A workspace exists when External Dependency Manager runs `pod install` for other CocoaPods dependencies. Xcode resolves the OneSignal Swift package the first time it opens the project.
 2. Click on the **Unity-iPhone** project and its similarly named target and select the **Signing & Capabilities** tab.
 3. From here check **Automatically manage signing**, on the prompt click **Enable Automatic**, and select your **Team**.
 
