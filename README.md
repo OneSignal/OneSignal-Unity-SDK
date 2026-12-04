@@ -132,6 +132,17 @@ With the location module disabled, Android resolves OneSignal's native modules w
 
 When toggling the flag, clear stale native outputs (the generated Xcode project, Gradle caches, and prior `Build/` artifacts) so a previously linked location module isn't reused.
 
+### Disable In-App Messages Module on iOS (Optional)
+
+Some App Store reviewers have rejected apps over the web view OneSignal uses to display in-app messages. If your app doesn't use in-app messages, you can leave the `OneSignalInAppMessages` module, which contains that web view, out of iOS builds:
+
+- **Editor toggle**: enable **Project Settings > OneSignal > Disable In-App Messages Module (iOS)**. This is saved in `ProjectSettings/OneSignalSettings.json`.
+- **Environment variable**: set `ONESIGNAL_DISABLE_IN_APP_MESSAGES=true` (or `1`) before launching Unity. It takes precedence over the Editor toggle.
+
+With the module disabled, iOS links the OneSignal Swift package without the `OneSignalInAppMessages` product. On iOS, `OneSignal.InAppMessages` methods do nothing and log a warning, `Paused` returns `true`, and no in-app message events fire. Android builds are unaffected.
+
+When you change the setting, build iOS with **Replace**, not **Append**, so a previously linked module isn't kept.
+
 ## Usage
 Follow the [Unity SDK setup guide](https://documentation.onesignal.com/docs/unity-sdk-setup) to initialize OneSignal. A complete development demo is available in [`examples/demo`](examples/demo).
 

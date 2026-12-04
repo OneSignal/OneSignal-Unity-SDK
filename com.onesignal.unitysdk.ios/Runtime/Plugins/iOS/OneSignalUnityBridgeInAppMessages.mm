@@ -70,8 +70,11 @@ typedef void (*ClickListenerDelegate)(const char* message, const char* result, i
 
 - (instancetype) init {
     if (self = [super init]) {
+// Without the module, OneSignal.InAppMessages is a stub that warns on every call, which would log on each launch.
+#if !ONESIGNAL_DISABLE_IN_APP_MESSAGES
         [OneSignal.InAppMessages addLifecycleListener:self];
         [OneSignal.InAppMessages addClickListener:self];
+#endif
     }
 
     return self;

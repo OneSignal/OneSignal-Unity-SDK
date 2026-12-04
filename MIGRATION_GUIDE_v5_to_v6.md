@@ -54,3 +54,7 @@ project.WriteToFile(projectPath);
 ### Disabling location
 
 The **Disable Location Module** setting and `ONESIGNAL_DISABLE_LOCATION` work as before. On iOS, the SDK now leaves the `OneSignalLocation` product out of the Xcode project. When you change the setting, build with **Replace** so a previously linked product isn't kept.
+
+### Disabling in-app messages
+
+6.1.0 adds a **Disable In-App Messages Module (iOS)** setting and an `ONESIGNAL_DISABLE_IN_APP_MESSAGES` environment variable. When either is set, the SDK leaves the `OneSignalInAppMessages` product, and the web view it contains, out of the Xcode project. See the [README](README.md#disable-in-app-messages-module-on-ios-optional) for details.
