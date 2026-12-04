@@ -68,6 +68,8 @@ MonoBehaviour:
   - Assets/OneSignal/MIGRATION_GUIDE_v2_to_v3.md.meta
   - Assets/OneSignal/MIGRATION_GUIDE_v3_to_v5.md
   - Assets/OneSignal/MIGRATION_GUIDE_v3_to_v5.md.meta
+  - Assets/OneSignal/MIGRATION_GUIDE_v5_to_v6.md
+  - Assets/OneSignal/MIGRATION_GUIDE_v5_to_v6.md.meta
   - Assets/OneSignal/README.md
   - Assets/OneSignal/README.md.meta
   - Assets/OneSignal/VERSION

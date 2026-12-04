@@ -1,15 +1,15 @@
 # OneSignal Unity SDK Demo
 
-A Unity app showcasing OneSignal Unity SDK features including push notifications, in-app messaging, user management, tags, triggers, outcomes, live activities, and more. It references the in-repo UPM packages (`com.onesignal.unity.core`, `.android`, `.ios`) through `file:` paths in `Packages/manifest.json`.
+A Unity app showcasing OneSignal Unity SDK features including push notifications, in-app messaging, user management, tags, triggers, outcomes, live activities, and more. It references the in-repo UPM packages (`com.onesignal.unitysdk.core`, `.android`, `.ios`) through `file:` paths in `Packages/manifest.json`.
 
-The demo uses the bundle ID `com.onesignal.example` on Android and iOS, with Apple team `99SW8E36CT`. E2E builds pass `-demoBundleId com.onesignal.sdkdemo -demoTeamId DL8TF3X4K3` to `BuildScript`, which applies them for that build only. It is for repository development and testing. The user-facing sample is the **Full Usage** sample in `com.onesignal.unity.core/Samples~`.
+The demo uses the bundle ID `com.onesignal.example` on Android and iOS, with Apple team `99SW8E36CT`. E2E builds pass `-demoBundleId com.onesignal.sdkdemo -demoTeamId DL8TF3X4K3` to `BuildScript`, which applies them for that build only. It is for repository development and testing only.
 
 ## Prerequisites
 
-- [Unity Hub](https://unity.com/download) with Unity `6000.4.11f1` (see `ProjectSettings/ProjectVersion.txt`). The project also opens in Unity 2022.3.
+- [Unity Hub](https://unity.com/download) with Unity `6000.4.11f1` (see `ProjectSettings/ProjectVersion.txt`). The OneSignal packages require Unity 6.
 - Android Build Support and iOS Build Support modules
 - For Android: an Android SDK with `adb` and a running emulator
-- For iOS: macOS, Xcode, CocoaPods, and Rosetta 2 on Apple Silicon (`softwareupdate --install-rosetta --agree-to-license`)
+- For iOS: macOS, Xcode, and Rosetta 2 on Apple Silicon (`softwareupdate --install-rosetta --agree-to-license`)
 
 ## Setup
 
@@ -58,13 +58,13 @@ The scripts build without opening the Editor:
 ```
 
 - `run-android.sh` builds an ARM64 IL2CPP APK to `Build/Android/` and installs and launches it on a running emulator, prompting if several are running. Physical devices aren't supported.
-- `run-ios.sh` generates a simulator Xcode project in `Build/iOS/`, runs `pod install`, builds with `xcodebuild`, and installs and launches it on a booted simulator. If none is booted, it boots the newest available iPhone.
+- `run-ios.sh` generates a simulator Xcode project in `Build/iOS/`, builds it with `xcodebuild` (which resolves the OneSignal Swift package), and installs and launches it on a booted simulator. If none is booted, it boots the newest available iPhone.
 
 Options:
 
 - `--no-install`: build only
 - `--install-only`: install the existing build without rebuilding
-- `--open` (iOS only): open the existing `Build/iOS/Unity-iPhone.xcworkspace` without building
+- `--open` (iOS only): open the existing `Build/iOS` workspace, or the Xcode project if there's no workspace, without building
 
 The scripts use the newest Unity version installed under `/Applications/Unity/Hub/Editor`. Set `UNITY_PATH` to the Unity binary to use a different one, and `ADB` or `ANDROID_HOME` if `adb` isn't found. Build logs are written to `Build/build-android.log` and `Build/build-ios.log`.
 
@@ -92,6 +92,17 @@ Click **Build and Run** and choose a location for the Xcode project, or click **
 
 ![iOS Example 2](docs/ios-example-2.png)
 
+### iOS action button icons
+
+The generated Xcode project bundles shared action button icons in both the main app and `OneSignalNotificationServiceExtension` targets.
+
+Create an image notification in the OneSignal dashboard with these action buttons:
+
+- **Save Story** with icon `template-bookmark-icon`
+- **Share** with icon `template-share-icon`
+
+Enter the icon names without the `.png` extension. On an iOS 15 or newer physical device, expand the notification and verify that both icons render.
+
 ## Clean generated state
 
 Use `clean.sh` to retest setup from the Editor or to clear build artifacts before switching dependency configurations:
@@ -100,24 +111,23 @@ Use `clean.sh` to retest setup from the Editor or to clear build artifacts befor
 ./clean.sh
 ```
 
-It removes Unity-generated folders such as `Build/`, `Library/`, `Temp/`, `Obj/`, `Logs/`, and `UserSettings/`. It also removes the generated OneSignal dependency manifests while keeping their `.meta` files so Unity GUIDs stay stable:
+It removes Unity-generated folders such as `Build/`, `Library/`, `Temp/`, `Obj/`, `Logs/`, and `UserSettings/`. It also removes the generated OneSignal Android dependency manifest while keeping its `.meta` file so the Unity GUID stays stable:
 
 ```text
 Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml
-Assets/OneSignal/Editor/OneSignaliOSDependencies.xml
 ```
 
-Reopen the project in Unity afterwards. The OneSignal Editor setup regenerates those manifests for the default location-enabled dependency set.
+Reopen the project in Unity afterwards. The OneSignal Editor setup regenerates the manifest for the default location-enabled dependency set.
 
 ## Unity versions
 
-The demo opens in Unity 2022.3 or Unity 6. The E2E workflow enables Unity 6's Accessibility module only for its automated builds, because that module isn't available in Unity 2022.3.
+The demo requires Unity 6, because the OneSignal packages do. The iOS package adds OneSignal through Unity 6's Swift package APIs. The E2E workflow enables Unity's Accessibility module only for its automated builds.
 
 ## Publishing to the Asset Store
 
 For maintainers. Install the [Asset Store Tools](https://assetstore.unity.com/packages/tools/utilities/asset-store-publishing-tools-115) from **Window > Package Manager** in the Editor.
 
-The Asset Store package is a bootstrapper, not the full demo or the UPM sample. Before publishing:
+The Asset Store package is a bootstrapper, not the full demo. Before publishing:
 
 1. Select **OneSignal > Generate File Inventory**.
 2. Select **OneSignal > Validate Distribution Layout** and commit the regenerated inventory.

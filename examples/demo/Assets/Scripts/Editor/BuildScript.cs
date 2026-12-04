@@ -109,7 +109,7 @@ public static class BuildScript
     /// <summary>
     /// Builds an Xcode project for the iOS Simulator.
     /// The OneSignal SDK post-processor automatically adds push capabilities,
-    /// the NSE target, and CocoaPods entries during the build.
+    /// the NSE target, and the OneSignal Swift package during the build.
     /// </summary>
     public static void BuildiOSSimulator()
     {

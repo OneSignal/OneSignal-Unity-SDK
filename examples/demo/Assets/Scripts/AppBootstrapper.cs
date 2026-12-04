@@ -1,4 +1,8 @@
 using System;
+using System.Collections;
+using System.Reflection;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
 using OneSignalDemo.Services;
 using OneSignalDemo.ViewModels;
 using OneSignalSDK;
@@ -15,6 +19,13 @@ namespace OneSignalDemo
     {
         private const string Tag = "AppBootstrapper";
         public const string DefaultAppId = "1154c350-e715-4b71-a58b-1b84b6745baa";
+
+        private static readonly JsonSerializerSettings EventLogJsonSettings = new()
+        {
+            ContractResolver = new PropertiesOnlyCamelCaseContractResolver(),
+            DefaultValueHandling = DefaultValueHandling.Ignore,
+            NullValueHandling = NullValueHandling.Ignore,
+        };
 
         [SerializeField]
         private AppViewModel _viewModel;
@@ -177,10 +188,15 @@ namespace OneSignalDemo
         private void OnIamClicked(object sender, InAppMessageClickEventArgs e) =>
             LogService.Show($"IAM click: {e.Message.MessageId}");
 
-        private void OnNotificationClicked(object sender, NotificationClickEventArgs e) =>
+        private void OnNotificationClicked(object sender, NotificationClickEventArgs e)
+        {
             LogService.Show(
                 $"Notif click: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
             );
+
+            // uncomment to see the full event object
+            // LogJson("[OneSignal] click event:", e);
+        }
 
         private void OnNotificationForegroundWillDisplay(
             object sender,
@@ -190,7 +206,74 @@ namespace OneSignalDemo
             LogService.Show(
                 $"Notif willDisplay: {e.Notification.NotificationId ?? "null"} {e.Notification.Title ?? ""}"
             );
-            e.Notification.Display();
+
+            // uncomment to see the full notification object
+            // LogJson("[OneSignal] will display event:", e.Notification);
+
+            // uncomment to test preventing the default display behavior
+            // e.PreventDefault();
+
+            // call this after PreventDefault() (within about 25 seconds) to force display
+            // e.Notification.Display();
+
+            // example with a delay (assumes PreventDefault() was called)
+            // StartCoroutine(DisplayNotificationAfterDelay(e.Notification, 24));
+        }
+
+        private static IEnumerator DisplayNotificationAfterDelay(
+            IDisplayableNotification notification,
+            int seconds
+        )
+        {
+            Debug.Log($"[OneSignal] Forcing notification display in {seconds} seconds");
+
+            while (seconds > 0)
+            {
+                Debug.Log($"[OneSignal] Displaying notification in {seconds} seconds");
+                yield return new WaitForSecondsRealtime(1);
+                seconds--;
+            }
+
+            Debug.Log("[OneSignal] Displaying notification");
+            notification.Display();
+        }
+
+        private static void LogJson(string label, object value)
+        {
+            var json =
+                $"{label}\n"
+                + JsonConvert.SerializeObject(value, Formatting.Indented, EventLogJsonSettings);
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+            const int maxChunkLength = 3000;
+            using var androidLog = new AndroidJavaClass("android.util.Log");
+
+            for (var offset = 0; offset < json.Length; )
+            {
+                var length = System.Math.Min(maxChunkLength, json.Length - offset);
+                if (char.IsHighSurrogate(json[offset + length - 1]))
+                    length--;
+
+                androidLog.CallStatic<int>("i", "OneSignal", json.Substring(offset, length));
+                offset += length;
+            }
+#else
+            Debug.Log(json);
+#endif
+        }
+
+        private sealed class PropertiesOnlyCamelCaseContractResolver
+            : CamelCasePropertyNamesContractResolver
+        {
+            protected override JsonProperty CreateProperty(
+                MemberInfo member,
+                MemberSerialization memberSerialization
+            )
+            {
+                var property = base.CreateProperty(member, memberSerialization);
+                property.Ignored = member.MemberType != MemberTypes.Property;
+                return property;
+            }
         }
     }
 }

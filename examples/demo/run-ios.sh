@@ -20,6 +20,25 @@ find_unity() {
 }
 UNITY="$(find_unity)"
 
+# Package Manager only downloads the publishing tools for a Unity Hub session, which batch mode
+# doesn't have. Build without them and restore the package files when the script exits.
+drop_publishing_tools() {
+  PACKAGES_BACKUP="$(mktemp -d)"
+  cp "$SCRIPT_DIR/Packages/manifest.json" "$SCRIPT_DIR/Packages/packages-lock.json" "$PACKAGES_BACKUP/"
+  trap 'cp "$PACKAGES_BACKUP"/*.json "$SCRIPT_DIR/Packages/"; rm -rf "$PACKAGES_BACKUP"' EXIT
+  python3 - "$SCRIPT_DIR/Packages/manifest.json" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+with open(path) as f:
+    manifest = json.load(f)
+manifest["dependencies"].pop("com.unity.upm-publishing-tools", None)
+with open(path, "w") as f:
+    f.write(json.dumps(manifest, indent=2) + "\n")
+PY
+}
+
 XCODE_DIR="$SCRIPT_DIR/Build/iOS"
 LOG="$SCRIPT_DIR/Build/build-ios.log"
 SCHEME="Unity-iPhone"
@@ -132,10 +151,12 @@ SIM_NAME=""
 [ "$INSTALL" = true ] && pick_simulator && echo "Target: $SIM_NAME ($SIM_UDID)" && echo ""
 
 if [ "$OPEN_XCODE" = true ]; then
-  WS="$XCODE_DIR/Unity-iPhone.xcworkspace"
-  [ ! -d "$WS" ] && echo "No workspace found. Run without --open first." && exit 1
-  echo "Opening $WS..."
-  open "$WS"
+  # External Dependency Manager runs `pod install`, which adds a workspace.
+  PROJ="$XCODE_DIR/Unity-iPhone.xcworkspace"
+  [ ! -d "$PROJ" ] && PROJ="$XCODE_DIR/Unity-iPhone.xcodeproj"
+  [ ! -d "$PROJ" ] && echo "No Xcode project found. Run without --open first." && exit 1
+  echo "Opening $PROJ..."
+  open "$PROJ"
   exit 0
 fi
 
@@ -150,41 +171,44 @@ else
   echo "Log: $LOG"
   echo ""
 
+  drop_publishing_tools
   START=$(date +%s)
-  "$UNITY" -batchmode -nographics -quit -buildTarget iOS \
+  if ! "$UNITY" -batchmode -nographics -quit -buildTarget iOS \
     -projectPath "$SCRIPT_DIR" -executeMethod BuildScript.BuildiOSSimulator \
-    -logFile "$LOG"
+    -logFile "$LOG"; then
+    ELAPSED=$(( $(date +%s) - START ))
+    if grep -q "No valid Unity Editor license found" "$LOG"; then
+      echo "Unity build failed: no valid Unity Editor license is active."
+      echo "Open Unity Hub, sign in and activate a license, then re-run this script."
+    else
+      echo "Unity build failed after $((ELAPSED/60))m $((ELAPSED%60))s."
+      echo "Check the log for details: $LOG"
+    fi
+    exit 1
+  fi
   ELAPSED=$(( $(date +%s) - START ))
 
   [ ! -d "$XCODE_DIR/Unity-iPhone.xcodeproj" ] && echo "Build failed after $((ELAPSED/60))m $((ELAPSED%60))s. Check $LOG" && exit 1
   echo "Xcode project generated in $((ELAPSED/60))m $((ELAPSED%60))s"
 fi
 
-if [ -f "$XCODE_DIR/Podfile" ]; then
-  echo "Running pod install..."
-  (cd "$XCODE_DIR" && pod install --repo-update)
-fi
-
 if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
   echo ""
   echo "Building with xcodebuild for simulator..."
-  WS="$XCODE_DIR/Unity-iPhone.xcworkspace"
-  [ ! -d "$WS" ] && WS=""
 
   BUILD_START=$(date +%s)
-  if [ -n "$WS" ]; then
-    xcodebuild -workspace "$WS" -scheme "$SCHEME" \
-      -destination "id=$SIM_UDID" \
-      -derivedDataPath "$DERIVED" \
-      -quiet \
-      build
+  if [ -d "$XCODE_DIR/Unity-iPhone.xcworkspace" ]; then
+    CONTAINER_FLAG=-workspace
+    CONTAINER_PATH="$XCODE_DIR/Unity-iPhone.xcworkspace"
   else
-    xcodebuild -project "$XCODE_DIR/Unity-iPhone.xcodeproj" -scheme "$SCHEME" \
-      -destination "id=$SIM_UDID" \
-      -derivedDataPath "$DERIVED" \
-      -quiet \
-      build
+    CONTAINER_FLAG=-project
+    CONTAINER_PATH="$XCODE_DIR/Unity-iPhone.xcodeproj"
   fi
+  xcodebuild "$CONTAINER_FLAG" "$CONTAINER_PATH" -scheme "$SCHEME" \
+    -destination "id=$SIM_UDID" \
+    -derivedDataPath "$DERIVED" \
+    -quiet \
+    build
   BUILD_ELAPSED=$(( $(date +%s) - BUILD_START ))
   echo "xcodebuild finished in $((BUILD_ELAPSED/60))m $((BUILD_ELAPSED%60))s"
 
@@ -193,5 +217,6 @@ if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
 
   echo "Installing on $SIM_NAME..."
   xcrun simctl install "$SIM_UDID" "$APP_PATH"
-  xcrun simctl launch "$SIM_UDID" "$APP_BUNDLE_ID"
+  echo "Launching with console attached (press Ctrl-C to detach)..."
+  xcrun simctl launch --console "$SIM_UDID" "$APP_BUNDLE_ID"
 fi
