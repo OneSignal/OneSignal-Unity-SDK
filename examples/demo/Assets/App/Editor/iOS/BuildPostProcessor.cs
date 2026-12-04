@@ -29,6 +29,7 @@
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Callbacks;
 using UnityEngine;
 using UnityEditor.iOS.Xcode;
 using UnityEditor.iOS.Xcode.Extensions;
@@ -57,12 +58,8 @@ namespace App.Editor.iOS
         private static readonly string SoundsSourceDir = Path.Combine("iOS", "Sounds");
         private static readonly string[] CustomSoundFiles = new string[] { "vine_boom.wav" };
 
-        /// <summary>
-        /// must be between 40 and 50 to ensure that it's not overriden by Podfile generation (40) and that it's
-        /// added before "pod install" (50)
-        /// https://github.com/googlesamples/unity-jar-resolver#appending-text-to-generated-podfile
-        /// </summary>
-        public int callbackOrder => 45;
+        // After the SDK adds its extension (30), so the widget exists before it's linked (36).
+        public int callbackOrder => 31;
 
         public void OnPostprocessBuild(BuildReport report)
         {
@@ -104,7 +101,6 @@ namespace App.Editor.iOS
         static void CreateWidgetExtension(string outputPath)
         {
             AddWidgetExtensionToProject(outputPath);
-            AddWidgetExtensionToPodFile(outputPath);
         }
 
         /// <summary>
@@ -191,15 +187,57 @@ namespace App.Editor.iOS
             project.WriteToFile(projectPath);
         }
 
-        static void AddWidgetExtensionToPodFile(string outputPath)
+        /// <summary>
+        /// Links the widget to the OneSignal Swift package that External Dependency Manager added (35).
+        /// The widget can't declare the product in its own dependencies file, because EDM4U drops
+        /// the target when two files declare the same product.
+        /// </summary>
+        [PostProcessBuild(36)]
+        public static void LinkWidgetToSwiftPackage(BuildTarget target, string outputPath)
         {
+            if (target != BuildTarget.iOS)
+                return;
+
+            var projectPath = PBXProject.GetPBXProjectPath(outputPath);
+            var contents = File.ReadAllText(projectPath);
+            var package = Regex.Match(
+                contents,
+                @"(?<guid>[0-9A-F]{24}) /\* XCRemoteSwiftPackageReference ""OneSignal-XCFramework"" \*/ = \{"
+            );
+
+            if (!package.Success)
+                return;
+
+            var project = new PBXProject();
+            project.ReadFromString(contents);
+
+            var widgetGuid = project.TargetGuidByName(WidgetExtensionTargetName);
+            if (string.IsNullOrEmpty(widgetGuid))
+                return;
+
+            project.AddRemotePackageFrameworkToProject(
+                widgetGuid,
+                "OneSignalFramework",
+                package.Groups["guid"].Value,
+                false
+            );
+            project.WriteToFile(projectPath);
+        }
+
+        /// <summary>
+        /// Adds the widget pod when External Dependency Manager falls back to CocoaPods. Must be
+        /// between Podfile generation (40) and "pod install" (50).
+        /// </summary>
+        [PostProcessBuild(46)]
+        public static void AddWidgetExtensionToPodFile(BuildTarget target, string outputPath)
+        {
+            if (target != BuildTarget.iOS)
+                return;
+
             var podfilePath = Path.Combine(outputPath, "Podfile");
 
-            if (!File.Exists(podfilePath))
-            {
-                Debug.LogError($"Could not find Podfile {podfilePath}!");
+            if (!File.Exists(podfilePath) || !File.ReadAllText(podfilePath).Contains("pod 'OneSignalXCFramework"))
                 return;
-            }
 
             // Keep the widget extension pinned to the same OneSignalXCFramework version as the
             // core plugin so CocoaPods can resolve a single shared version across targets.

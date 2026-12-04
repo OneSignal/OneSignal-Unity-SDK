@@ -1,4 +1,10 @@
 <dependencies>
+  <remoteSwiftPackage url="https://github.com/OneSignal/OneSignal-XCFramework" version="5.8.1">
+    <swiftPackage name="OneSignalFramework" target="All" replacesPod="OneSignalXCFramework" />
+    <swiftPackage name="OneSignalInAppMessages" target="All" />
+    <swiftPackage name="OneSignalLocation" target="All" />
+    <swiftPackage name="OneSignalExtension" target="OneSignalNotificationServiceExtension" />
+  </remoteSwiftPackage>
   <iosPods>
     <iosPod name="OneSignalXCFramework" version="5.8.1" addToAllTargets="true" />
   </iosPods>

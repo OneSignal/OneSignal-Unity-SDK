@@ -70,8 +70,15 @@ namespace OneSignalSDK.iOS
             }
         }
 
-        // CocoaPods trunk is read-only, so newer OneSignalXCFramework versions ship only via SPM.
         internal const string Version = "5.8.1";
+
+        // CocoaPods trunk is read-only, so the pod can't move past its last published version.
+        // It's only used when External Dependency Manager can't add Swift packages.
+        internal const string PodVersion = "5.8.1";
+
+        internal const string ServiceExtensionTargetName = "OneSignalNotificationServiceExtension";
+
+        internal const string RepositoryUrl = "https://github.com/OneSignal/OneSignal-XCFramework";
 
         private static readonly string _dependenciesPath = Path.Combine(
             "Assets",
@@ -80,19 +87,37 @@ namespace OneSignalSDK.iOS
             "OneSignaliOSDependencies.xml"
         );
 
+        // Unity Cloud Build projects don't get the service extension target.
+        private static string ExtensionPackage =>
+#if UNITY_CLOUD_BUILD
+            "";
+#else
+            $@"    <swiftPackage name=""OneSignalExtension"" target=""{ServiceExtensionTargetName}"" />
+";
+#endif
+
         private static string DefaultDependencies =>
             $@"<dependencies>
+  <remoteSwiftPackage url=""{RepositoryUrl}"" version=""{Version}"">
+    <swiftPackage name=""OneSignalFramework"" target=""All"" replacesPod=""OneSignalXCFramework"" />
+    <swiftPackage name=""OneSignalInAppMessages"" target=""All"" />
+    <swiftPackage name=""OneSignalLocation"" target=""All"" />
+{ExtensionPackage}  </remoteSwiftPackage>
   <iosPods>
-    <iosPod name=""OneSignalXCFramework"" version=""{Version}"" addToAllTargets=""true"" />
+    <iosPod name=""OneSignalXCFramework"" version=""{PodVersion}"" addToAllTargets=""true"" />
   </iosPods>
 </dependencies>
 ";
 
         private static string DisabledLocationDependencies =>
             $@"<dependencies>
+  <remoteSwiftPackage url=""{RepositoryUrl}"" version=""{Version}"">
+    <swiftPackage name=""OneSignalFramework"" target=""All"" replacesPod=""OneSignalXCFramework/OneSignal,OneSignalXCFramework/OneSignalInAppMessages"" />
+    <swiftPackage name=""OneSignalInAppMessages"" target=""All"" />
+{ExtensionPackage}  </remoteSwiftPackage>
   <iosPods>
-    <iosPod name=""OneSignalXCFramework/OneSignal"" version=""{Version}"" addToAllTargets=""true"" />
-    <iosPod name=""OneSignalXCFramework/OneSignalInAppMessages"" version=""{Version}"" addToAllTargets=""true"" />
+    <iosPod name=""OneSignalXCFramework/OneSignal"" version=""{PodVersion}"" addToAllTargets=""true"" />
+    <iosPod name=""OneSignalXCFramework/OneSignalInAppMessages"" version=""{PodVersion}"" addToAllTargets=""true"" />
   </iosPods>
 </dependencies>
 ";

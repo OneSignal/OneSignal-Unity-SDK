@@ -49,7 +49,7 @@ And via many additional platforms. [Check them all out](https://documentation.on
 - Your OneSignal App ID which you can find under **Settings > Keys & IDs**
 - Unity 2022.3 or newer
 - Android Builds: Target API Level 33 or higher
-- iOS Builds: CocoaPods 1.11.3 or newer
+- iOS Builds: External Dependency Manager for Unity 1.2.189 or newer adds OneSignal as a Swift package. Older versions, or Unity versions without Swift package support, fall back to CocoaPods 1.11.3 or newer.
 - In order to test push notifications you will need
   - An Android 7 or newer device or emulator with "Google Play Store (Services)" installed
   - An iOS 15 or newer device (iPhone, iPad, or iPod Touch)

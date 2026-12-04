@@ -60,7 +60,6 @@ using System.Text.RegularExpressions;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.iOS.Xcode.Extensions;
-using UnityDebug = UnityEngine.Debug;
 using UnityEditor.Callbacks;
 
 namespace OneSignalSDK.iOS
@@ -71,7 +70,8 @@ namespace OneSignalSDK.iOS
     /// </summary>
     public class BuildPostProcessor : IPostprocessBuildWithReport
     {
-        private const string ServiceExtensionTargetName = "OneSignalNotificationServiceExtension";
+        private const string ServiceExtensionTargetName =
+            OneSignaliOSDependencies.ServiceExtensionTargetName;
         private const string ServiceExtensionFilename = "NotificationService.swift";
         private const string PackageName = "com.onesignal.unity.ios";
 
@@ -93,12 +93,9 @@ namespace OneSignalSDK.iOS
 
         private string _appGroupName => $"group.{PlayerSettings.applicationIdentifier}.onesignal";
 
-        /// <summary>
-        /// must be between 40 and 50 to ensure that it's not overriden by Podfile generation (40) and that it's
-        /// added before "pod install" (50)
-        /// https://github.com/googlesamples/unity-jar-resolver#appending-text-to-generated-podfile
-        /// </summary>
-        public int callbackOrder => 45;
+        // Runs before External Dependency Manager adds Swift packages (35), which needs the
+        // service extension target to exist.
+        public int callbackOrder => 30;
 
         /// <summary>
         /// Entry for the build post processing necessary to get the OneSignal SDK iOS up and running
@@ -111,7 +108,14 @@ namespace OneSignalSDK.iOS
             // Load the project
             _outputPath = report.summary.outputPath;
             _projectPath = PBXProject.GetPBXProjectPath(_outputPath);
-            _project.ReadFromString(File.ReadAllText(_projectPath));
+            // External Dependency Manager adds the Swift package on every build, so clear it on
+            // appended projects to avoid duplicates or two versions of the package.
+            _project.ReadFromString(
+                SwiftPackageReferences.Remove(
+                    File.ReadAllText(_projectPath),
+                    OneSignaliOSDependencies.RepositoryUrl
+                )
+            );
 
             // Turn on capabilities required by OneSignal
             AddProjectCapabilities();
@@ -196,9 +200,8 @@ namespace OneSignalSDK.iOS
         private void AddNotificationServiceExtension()
         {
 #if !UNITY_CLOUD_BUILD
-            // refresh plist and podfile on appends
+            // refresh plist on appends
             ExtensionCreatePlist(_outputPath);
-            ExtensionAddPodsToTarget();
 
             var extensionGuid = _project.TargetGuidByName(ServiceExtensionTargetName);
 
@@ -301,24 +304,37 @@ namespace OneSignalSDK.iOS
             return alreadyExists;
         }
 
-        private void ExtensionAddPodsToTarget()
+        /// <summary>
+        /// Adds the extension pod when External Dependency Manager falls back to CocoaPods. Must be
+        /// between Podfile generation (40) and "pod install" (50).
+        /// </summary>
+        [PostProcessBuild(45)]
+        public static void ExtensionAddPodsToTarget(BuildTarget target, string outputPath)
         {
-            var podfilePath = Path.Combine(_outputPath, "Podfile");
+            if (target != BuildTarget.iOS)
+                return;
+
+            var podfilePath = Path.Combine(outputPath, "Podfile");
 
             if (!File.Exists(podfilePath))
-            {
-                UnityDebug.LogError(
-                    $"Could not find Podfile. {ServiceExtensionFilename} will have errors."
-                );
                 return;
-            }
 
             var podfile = File.ReadAllText(podfilePath);
+
+            if (!podfile.Contains("pod 'OneSignalXCFramework"))
+                return;
+
+            var project = new PBXProject();
+            project.ReadFromFile(PBXProject.GetPBXProjectPath(outputPath));
+
+            if (string.IsNullOrEmpty(project.TargetGuidByName(ServiceExtensionTargetName)))
+                return;
+
             var podfileRegex = new Regex(
                 $@"target '{ServiceExtensionTargetName}' do\n  pod 'OneSignalXCFramework(?:/OneSignalExtension)?', '(.+)'\nend\n"
             );
 
-            var requiredVersion = OneSignaliOSDependencies.Version;
+            var requiredVersion = OneSignaliOSDependencies.PodVersion;
             var requiredTarget =
                 $"target '{ServiceExtensionTargetName}' do\n  pod 'OneSignalXCFramework/OneSignalExtension', '{requiredVersion}'\nend\n";
 
