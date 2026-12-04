@@ -5,7 +5,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.onesignal.unitysdk.core": "6.0.0",
+        "com.onesignal.unitysdk.core": "5.4.5",
         "com.unity.external-dependency-manager": "2.0.0"
       }
     },
@@ -20,7 +20,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.onesignal.unitysdk.core": "6.0.0"
+        "com.onesignal.unitysdk.core": "5.4.5"
       }
     },
     "com.unity.external-dependency-manager": {
