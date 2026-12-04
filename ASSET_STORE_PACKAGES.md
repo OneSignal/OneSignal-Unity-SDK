@@ -16,7 +16,10 @@ Before uploading a release:
 
 1. Run `python3 .github/scripts/validate-unity-distribution.py`.
 2. Pack and sign each package with the OneSignal Unity organization through
-   Asset Store Publishing Tools.
+   Asset Store Publishing Tools. Add `com.unity.upm-publishing-tools` to the
+   project you publish from. The demo doesn't include it, because Package
+   Manager only downloads it for a user signed in through Unity Hub, which
+   breaks batch mode builds.
 3. Confirm each signed tarball contains `.attestation.p7m`.
 4. Run Unity package validation for every tarball.
 5. Upload each tarball to the matching technical name in the existing
