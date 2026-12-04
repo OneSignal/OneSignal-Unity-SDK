@@ -7,6 +7,25 @@ set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# Package Manager only downloads the publishing tools for a Unity Hub session, which batch mode
+# doesn't have. Build without them and restore the package files when the script exits.
+drop_publishing_tools() {
+  PACKAGES_BACKUP="$(mktemp -d)"
+  cp "$SCRIPT_DIR/Packages/manifest.json" "$SCRIPT_DIR/Packages/packages-lock.json" "$PACKAGES_BACKUP/"
+  trap 'cp "$PACKAGES_BACKUP"/*.json "$SCRIPT_DIR/Packages/"; rm -rf "$PACKAGES_BACKUP"' EXIT
+  python3 - "$SCRIPT_DIR/Packages/manifest.json" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+with open(path) as f:
+    manifest = json.load(f)
+manifest["dependencies"].pop("com.unity.upm-publishing-tools", None)
+with open(path, "w") as f:
+    f.write(json.dumps(manifest, indent=2) + "\n")
+PY
+}
+
 # Auto-detect newest Unity 6000.x install under the Hub, unless UNITY_PATH is set.
 find_unity() {
   if [ -n "${UNITY_PATH:-}" ]; then
@@ -87,6 +106,7 @@ else
   echo "Log: $LOG"
   echo ""
 
+  drop_publishing_tools
   START=$(date +%s)
   "$UNITY" -batchmode -nographics -quit -buildTarget Android \
     -projectPath "$SCRIPT_DIR" -executeMethod BuildScript.BuildAndroidEmulator \
