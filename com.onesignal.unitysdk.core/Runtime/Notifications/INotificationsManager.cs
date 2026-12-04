@@ -46,7 +46,12 @@ namespace OneSignalSDK.Notifications
         /// <summary>
         /// Prevents OneSignal from displaying the notification automatically.
         /// </summary>
-        public virtual void PreventDefault() { }
+        /// <param name="discard">
+        /// True to drop the notification so it can never be displayed, including by a later
+        /// <see cref="IDisplayableNotification.Display"/> call. On Android this also stops it from
+        /// showing if the app is killed before the display timeout ends.
+        /// </param>
+        public virtual void PreventDefault(bool discard = false) { }
     }
 
     /// <summary>

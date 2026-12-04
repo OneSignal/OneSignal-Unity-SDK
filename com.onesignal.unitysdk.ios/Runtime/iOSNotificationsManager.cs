@@ -71,7 +71,8 @@ namespace OneSignalSDK.iOS.Notifications
 
         [DllImport("__Internal")]
         private static extern void _oneSignalNotificationsWillDisplayEventPreventDefault(
-            string notificationId
+            string notificationId,
+            bool discard
         );
 
         [DllImport("__Internal")]
@@ -224,10 +225,11 @@ namespace OneSignalSDK.iOS.Notifications
             public InternalNotificationWillDisplayEventArgs(IDisplayableNotification notification)
                 : base(notification) { }
 
-            public override void PreventDefault()
+            public override void PreventDefault(bool discard = false)
             {
                 _oneSignalNotificationsWillDisplayEventPreventDefault(
-                    this.Notification.NotificationId
+                    this.Notification.NotificationId,
+                    discard
                 );
             }
         }

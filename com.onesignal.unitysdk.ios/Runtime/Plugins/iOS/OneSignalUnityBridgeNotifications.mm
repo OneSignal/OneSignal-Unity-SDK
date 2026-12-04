@@ -94,9 +94,14 @@ typedef void (*ClickListenerDelegate)(const char* notification, const char* resu
     }
 }
 
-- (void)notificationsWillDisplayEventPreventDefault:(NSString *)notificationId {
+- (void)notificationsWillDisplayEventPreventDefault:(NSString *)notificationId discard:(BOOL)discard {
     OSNotificationWillDisplayEvent *event = _willDisplayEvents[notificationId];
     [event preventDefault];
+    // Native iOS preventDefault has no discard flag; dropping the cached event makes a later
+    // Display() a no-op, matching Android's discard behavior.
+    if (discard) {
+        [_willDisplayEvents removeObjectForKey:notificationId];
+    }
 }
 
 - (void)notificationsDisplay:(NSString *)notificationId {
@@ -150,9 +155,9 @@ extern "C" {
         [[OneSignalNotificationsObserver sharedNotificationsObserver] setWillDisplayDelegate:callback];
     }
 
-    void _oneSignalNotificationsWillDisplayEventPreventDefault(const char* notifcationId) {
+    void _oneSignalNotificationsWillDisplayEventPreventDefault(const char* notifcationId, bool discard) {
         NSString *key = [NSString stringWithUTF8String:notifcationId];
-        [[OneSignalNotificationsObserver sharedNotificationsObserver] notificationsWillDisplayEventPreventDefault:key];
+        [[OneSignalNotificationsObserver sharedNotificationsObserver] notificationsWillDisplayEventPreventDefault:key discard:discard];
     }
 
     void _oneSignalNotificationsDisplay(const char* notifcationId) {

@@ -216,7 +216,8 @@ namespace OneSignalSDK.Android.Notifications
                 _willDisplayEvent = willDisplayEvent;
             }
 
-            public override void PreventDefault() => _willDisplayEvent.Call("preventDefault");
+            public override void PreventDefault(bool discard = false) =>
+                _willDisplayEvent.Call("preventDefault", discard);
         }
 
         private sealed class InternalNotificationClickListener : OneSignalAndroidJavaProxy
