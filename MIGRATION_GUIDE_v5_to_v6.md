@@ -11,7 +11,11 @@ The packages are now published as `com.onesignal.unitysdk.core`, `com.onesignal.
 
 ## Upgrade steps
 
-1. Update the OneSignal packages to 6.0.0.
+1. Replace the OneSignal packages. Version 6 uses new package names, so Package Manager doesn't offer 6.0.0 as an update to the v5 packages.
+   - Remove `com.onesignal.unity.core`, `com.onesignal.unity.android` and `com.onesignal.unity.ios`.
+   - Add `com.onesignal.unitysdk.core`, `com.onesignal.unitysdk.android` and `com.onesignal.unitysdk.ios` at 6.0.0.
+
+   Both sets define the same assemblies, so keeping them installed together causes compile errors.
 2. Open the project in Unity. The SDK deletes `Assets/OneSignal/Editor/OneSignaliOSDependencies.xml`, the External Dependency Manager file that installed the `OneSignalXCFramework` pod. Don't recreate it, or the pods will duplicate the Swift package. If your project still contains Google's legacy EDM4U under `Assets/ExternalDependencyManager`, select **Use Unity's External Dependency Manager** when prompted.
 3. Build iOS with **Replace**, not **Append**, the first time after upgrading, so the old Pods integration is removed from the Xcode project.
 4. Open `Unity-iPhone.xcworkspace` if the build created one, otherwise `Unity-iPhone.xcodeproj`.
@@ -22,7 +26,9 @@ If you added your own target that uses OneSignal, such as a Live Activities widg
 
 ```csharp
 using OneSignalSDK.iOS;
+using UnityEditor.iOS.Xcode;
 
+var projectPath = PBXProject.GetPBXProjectPath(report.summary.outputPath);
 var project = new PBXProject();
 project.ReadFromFile(projectPath);
 
@@ -32,7 +38,7 @@ OneSignalSwiftPackage.AddProduct(project, widgetGuid, "OneSignalFramework");
 project.WriteToFile(projectPath);
 ```
 
-`AddProduct` adds the package reference when it's missing, pins it to the SDK's OneSignal iOS version, and does nothing if the target already links the product.
+`AddProduct` adds the package reference when it's missing and pins it to the SDK's OneSignal iOS version, including re-pinning an older version. It doesn't add a second link if the target already links the product.
 
 ## Disabling location
 

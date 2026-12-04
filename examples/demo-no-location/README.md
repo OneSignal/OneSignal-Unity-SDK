@@ -101,9 +101,9 @@ The SDK picks the native dependencies from the location flag. On Android it gene
 The resolver snapshot uses OneSignal native modules without the location artifact:
 
 ```xml
-<package>com.onesignal:core:5.9.5</package>
-<package>com.onesignal:notifications:5.9.5</package>
-<package>com.onesignal:in-app-messages:5.9.5</package>
+<package>com.onesignal:core:5.11.0</package>
+<package>com.onesignal:notifications:5.11.0</package>
+<package>com.onesignal:in-app-messages:5.11.0</package>
 ```
 
 If you force-resolve again, keep the location module disabled.
