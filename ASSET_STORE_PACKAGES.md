@@ -7,8 +7,8 @@ This major-version cutover changes the package identifiers:
 - `com.onesignal.unitysdk.android`
 - `com.onesignal.unitysdk.ios`
 
-Android and iOS depend on the exact same version of Core. All packages require
-Unity 6 (6000.0.23f1) or newer.
+Android and iOS depend on the exact same version of Core. From `6.1.0`, all
+packages require Unity 6 (6000.0.23f1) or newer. `6.0.x` supports Unity 2022.3.
 
 ## Release verification
 
