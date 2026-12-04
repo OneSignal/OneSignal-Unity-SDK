@@ -53,6 +53,7 @@
 
 #define ADD_APP_GROUP
 
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.iOS.Xcode;
@@ -116,6 +117,7 @@ namespace OneSignalSDK.iOS
 
             DisableBitcode();
             ConfigureLocationModule();
+            ConfigureInAppMessagesModule();
 
             if (!OneSignalSDK.OneSignalSDKSettings.EffectiveDisableLocation)
                 AddLocationUsageDescription();
@@ -305,9 +307,11 @@ namespace OneSignalSDK.iOS
         /// </summary>
         private void AddSwiftPackageProducts()
         {
-            var products = OneSignalSDK.OneSignalSDKSettings.EffectiveDisableLocation
-                ? new[] { "OneSignalFramework", "OneSignalInAppMessages" }
-                : new[] { "OneSignalFramework", "OneSignalInAppMessages", "OneSignalLocation" };
+            var products = new List<string> { "OneSignalFramework" };
+            if (!OneSignalSDK.OneSignalSDKSettings.EffectiveDisableInAppMessages)
+                products.Add("OneSignalInAppMessages");
+            if (!OneSignalSDK.OneSignalSDKSettings.EffectiveDisableLocation)
+                products.Add("OneSignalLocation");
 
             foreach (
                 var targetGuid in new[]
@@ -329,6 +333,18 @@ namespace OneSignalSDK.iOS
                 _project.GetUnityFrameworkTargetGuid(),
                 "GCC_PREPROCESSOR_DEFINITIONS",
                 "ONESIGNAL_DISABLE_LOCATION=1"
+            );
+        }
+
+        private void ConfigureInAppMessagesModule()
+        {
+            if (!OneSignalSDK.OneSignalSDKSettings.EffectiveDisableInAppMessages)
+                return;
+
+            _project.AddBuildProperty(
+                _project.GetUnityFrameworkTargetGuid(),
+                "GCC_PREPROCESSOR_DEFINITIONS",
+                "ONESIGNAL_DISABLE_IN_APP_MESSAGES=1"
             );
         }
 

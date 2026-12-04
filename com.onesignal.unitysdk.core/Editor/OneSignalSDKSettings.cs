@@ -35,6 +35,7 @@ namespace OneSignalSDK
     public static class OneSignalSDKSettings
     {
         public const string DisableLocationEnvVar = "ONESIGNAL_DISABLE_LOCATION";
+        public const string DisableInAppMessagesEnvVar = "ONESIGNAL_DISABLE_IN_APP_MESSAGES";
 
         public static event Action Changed;
 
@@ -47,9 +48,7 @@ namespace OneSignalSDK
                     return;
 
                 _settings.disableLocation = value;
-                Save();
-                Changed?.Invoke();
-                AssetDatabase.Refresh();
+                OnChanged();
             }
         }
 
@@ -58,21 +57,32 @@ namespace OneSignalSDK
         /// environment variable, when present, overrides the persisted Editor setting so CLI
         /// and CI builds can opt out without mutating project settings.
         /// </summary>
-        public static bool EffectiveDisableLocation
-        {
-            get
-            {
-                var environmentValue = Environment.GetEnvironmentVariable(DisableLocationEnvVar);
-                if (!string.IsNullOrEmpty(environmentValue))
-                {
-                    var normalized = environmentValue.Trim();
-                    return normalized.Equals("true", StringComparison.OrdinalIgnoreCase)
-                        || normalized == "1";
-                }
+        public static bool EffectiveDisableLocation =>
+            ResolveWithEnvironment(DisableLocationEnvVar, _settings.disableLocation);
 
-                return _settings.disableLocation;
+        /// <summary>
+        /// Leaves the OneSignalInAppMessages module, which contains the SDK's in-app web view,
+        /// out of iOS builds.
+        /// </summary>
+        public static bool DisableInAppMessages
+        {
+            get => _settings.disableInAppMessages;
+            set
+            {
+                if (_settings.disableInAppMessages == value)
+                    return;
+
+                _settings.disableInAppMessages = value;
+                OnChanged();
             }
         }
+
+        /// <summary>
+        /// Resolved value used by the build pipeline. The <see cref="DisableInAppMessagesEnvVar"/>
+        /// environment variable, when present, overrides the persisted Editor setting.
+        /// </summary>
+        public static bool EffectiveDisableInAppMessages =>
+            ResolveWithEnvironment(DisableInAppMessagesEnvVar, _settings.disableInAppMessages);
 
         public static void Save()
         {
@@ -83,10 +93,29 @@ namespace OneSignalSDK
                     new Dictionary<string, object>
                     {
                         { nameof(Settings.disableLocation), _settings.disableLocation },
+                        { nameof(Settings.disableInAppMessages), _settings.disableInAppMessages },
                     },
                     true
                 )
             );
+        }
+
+        private static void OnChanged()
+        {
+            Save();
+            Changed?.Invoke();
+            AssetDatabase.Refresh();
+        }
+
+        private static bool ResolveWithEnvironment(string variable, bool persistedValue)
+        {
+            var environmentValue = Environment.GetEnvironmentVariable(variable);
+            if (string.IsNullOrEmpty(environmentValue))
+                return persistedValue;
+
+            var normalized = environmentValue.Trim();
+            return normalized.Equals("true", StringComparison.OrdinalIgnoreCase)
+                || normalized == "1";
         }
 
         private static readonly string _settingsPath = Path.Combine(
@@ -103,27 +132,34 @@ namespace OneSignalSDK
 
             try
             {
-                var values =
-                    Json.Deserialize(File.ReadAllText(_settingsPath)) as Dictionary<string, object>;
                 if (
-                    values != null
-                    && values.TryGetValue(nameof(Settings.disableLocation), out var value)
-                    && value is bool disableLocation
+                    !(
+                        Json.Deserialize(File.ReadAllText(_settingsPath))
+                        is Dictionary<string, object> values
+                    )
                 )
-                    return new Settings { disableLocation = disableLocation };
+                    return new Settings();
+
+                return new Settings
+                {
+                    disableLocation = ReadBool(values, nameof(Settings.disableLocation)),
+                    disableInAppMessages = ReadBool(values, nameof(Settings.disableInAppMessages)),
+                };
             }
             catch
             {
                 return new Settings();
             }
-
-            return new Settings();
         }
+
+        private static bool ReadBool(Dictionary<string, object> values, string key) =>
+            values.TryGetValue(key, out var value) && value is bool flag && flag;
 
         [Serializable]
         private sealed class Settings
         {
             public bool disableLocation;
+            public bool disableInAppMessages;
         }
     }
 }
