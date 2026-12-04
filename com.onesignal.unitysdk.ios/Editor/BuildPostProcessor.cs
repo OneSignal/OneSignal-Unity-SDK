@@ -196,9 +196,12 @@ namespace OneSignalSDK.iOS
 
             var extensionGuid = _project.TargetGuidByName(ServiceExtensionTargetName);
 
-            // skip target setup if already present
+            // Projects exported before the Swift package was added already have the target.
             if (!string.IsNullOrEmpty(extensionGuid))
+            {
+                OneSignalSwiftPackage.AddProduct(_project, extensionGuid, "OneSignalExtension");
                 return;
+            }
 
             extensionGuid = _project.AddAppExtension(
                 _project.GetMainTargetGuid(),

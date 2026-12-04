@@ -203,9 +203,13 @@ namespace App.Editor.iOS
 
             var extensionGuid = project.TargetGuidByName(WidgetExtensionTargetName);
 
-            // skip target setup if already present
+            // Projects exported before the Swift package was added already have the target.
             if (!string.IsNullOrEmpty(extensionGuid))
+            {
+                OneSignalSwiftPackage.AddProduct(project, extensionGuid, "OneSignalFramework");
+                project.WriteToFile(projectPath);
                 return;
+            }
 
             var widgetDestPath = Path.Combine(outputPath, WidgetExtensionTargetRelativePath);
 

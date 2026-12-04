@@ -178,12 +178,13 @@ if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
 
   BUILD_START=$(date +%s)
   if [ -d "$XCODE_DIR/Unity-iPhone.xcworkspace" ]; then
-    CONTAINER="-workspace $XCODE_DIR/Unity-iPhone.xcworkspace"
+    CONTAINER_FLAG=-workspace
+    CONTAINER_PATH="$XCODE_DIR/Unity-iPhone.xcworkspace"
   else
-    CONTAINER="-project $XCODE_DIR/Unity-iPhone.xcodeproj"
+    CONTAINER_FLAG=-project
+    CONTAINER_PATH="$XCODE_DIR/Unity-iPhone.xcodeproj"
   fi
-  # shellcheck disable=SC2086
-  xcodebuild $CONTAINER -scheme "$SCHEME" \
+  xcodebuild "$CONTAINER_FLAG" "$CONTAINER_PATH" -scheme "$SCHEME" \
     -destination "id=$SIM_UDID" \
     -derivedDataPath "$DERIVED" \
     -quiet \

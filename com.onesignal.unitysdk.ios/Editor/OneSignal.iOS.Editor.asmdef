@@ -1,8 +1,7 @@
 {
     "name": "OneSignal.iOS.Editor",
     "references": [
-        "OneSignal.Core.Editor",
-        "Unity.ExternalDependencyManager.Editor"
+        "OneSignal.Core.Editor"
     ],
     "optionalUnityReferences": [],
     "includePlatforms": [
