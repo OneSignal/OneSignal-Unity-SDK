@@ -132,10 +132,12 @@ SIM_NAME=""
 [ "$INSTALL" = true ] && pick_simulator && echo "Target: $SIM_NAME ($SIM_UDID)" && echo ""
 
 if [ "$OPEN_XCODE" = true ]; then
-  WS="$XCODE_DIR/Unity-iPhone.xcworkspace"
-  [ ! -d "$WS" ] && echo "No workspace found. Run without --open first." && exit 1
-  echo "Opening $WS..."
-  open "$WS"
+  # External Dependency Manager runs `pod install`, which adds a workspace.
+  PROJ="$XCODE_DIR/Unity-iPhone.xcworkspace"
+  [ ! -d "$PROJ" ] && PROJ="$XCODE_DIR/Unity-iPhone.xcodeproj"
+  [ ! -d "$PROJ" ] && echo "No Xcode project found. Run without --open first." && exit 1
+  echo "Opening $PROJ..."
+  open "$PROJ"
   exit 0
 fi
 
@@ -170,31 +172,23 @@ else
   echo "Xcode project generated in $((ELAPSED/60))m $((ELAPSED%60))s"
 fi
 
-if [ -f "$XCODE_DIR/Podfile" ]; then
-  echo "Running pod install..."
-  (cd "$XCODE_DIR" && pod install --repo-update)
-fi
-
 if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
   echo ""
   echo "Building with xcodebuild for simulator..."
-  WS="$XCODE_DIR/Unity-iPhone.xcworkspace"
-  [ ! -d "$WS" ] && WS=""
 
   BUILD_START=$(date +%s)
-  if [ -n "$WS" ]; then
-    xcodebuild -workspace "$WS" -scheme "$SCHEME" \
-      -destination "id=$SIM_UDID" \
-      -derivedDataPath "$DERIVED" \
-      -quiet \
-      build
+  if [ -d "$XCODE_DIR/Unity-iPhone.xcworkspace" ]; then
+    CONTAINER_FLAG=-workspace
+    CONTAINER_PATH="$XCODE_DIR/Unity-iPhone.xcworkspace"
   else
-    xcodebuild -project "$XCODE_DIR/Unity-iPhone.xcodeproj" -scheme "$SCHEME" \
-      -destination "id=$SIM_UDID" \
-      -derivedDataPath "$DERIVED" \
-      -quiet \
-      build
+    CONTAINER_FLAG=-project
+    CONTAINER_PATH="$XCODE_DIR/Unity-iPhone.xcodeproj"
   fi
+  xcodebuild "$CONTAINER_FLAG" "$CONTAINER_PATH" -scheme "$SCHEME" \
+    -destination "id=$SIM_UDID" \
+    -derivedDataPath "$DERIVED" \
+    -quiet \
+    build
   BUILD_ELAPSED=$(( $(date +%s) - BUILD_START ))
   echo "xcodebuild finished in $((BUILD_ELAPSED/60))m $((BUILD_ELAPSED%60))s"
 

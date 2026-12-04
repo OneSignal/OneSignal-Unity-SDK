@@ -42,7 +42,7 @@ namespace App.Editor.iOS
         private const string DistributionSignIdentity = "iPhone Distribution";
 
         // Run after both demo widget post-processor (45) and SDK
-        // post-processor (45). 100 puts us after pod install (50) too.
+        // post-processor (45).
         public int callbackOrder => 100;
 
         public void OnPostprocessBuild(BuildReport report)

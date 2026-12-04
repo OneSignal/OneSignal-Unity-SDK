@@ -32,9 +32,9 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEditor.iOS.Xcode;
 using UnityEditor.iOS.Xcode.Extensions;
+using OneSignalSDK.iOS;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace App.Editor.iOS
 {
@@ -68,10 +68,6 @@ namespace App.Editor.iOS
         private const string NotificationServiceExtensionTargetName =
             "OneSignalNotificationServiceExtension";
 
-        /// <summary>
-        /// must be between 40 and 50 to ensure that it's not overriden by Podfile generation (40) and that it's
-        /// added before "pod install" (50)
-        /// </summary>
         public int callbackOrder => 46;
 
         public void OnPostprocessBuild(BuildReport report)
@@ -115,7 +111,6 @@ namespace App.Editor.iOS
         static void CreateWidgetExtension(string outputPath)
         {
             AddWidgetExtensionToProject(outputPath);
-            AddWidgetExtensionToPodFile(outputPath);
         }
 
         /// <summary>
@@ -208,9 +203,13 @@ namespace App.Editor.iOS
 
             var extensionGuid = project.TargetGuidByName(WidgetExtensionTargetName);
 
-            // skip target setup if already present
+            // Projects exported before the Swift package was added already have the target.
             if (!string.IsNullOrEmpty(extensionGuid))
+            {
+                OneSignalSwiftPackage.AddProduct(project, extensionGuid, "OneSignalFramework");
+                project.WriteToFile(projectPath);
                 return;
+            }
 
             var widgetDestPath = Path.Combine(outputPath, WidgetExtensionTargetRelativePath);
 
@@ -244,74 +243,9 @@ namespace App.Editor.iOS
             project.SetBuildProperty(extensionGuid, "IPHONEOS_DEPLOYMENT_TARGET", "17.0");
             project.SetBuildProperty(extensionGuid, "SWIFT_VERSION", "5.0");
 
+            OneSignalSwiftPackage.AddProduct(project, extensionGuid, "OneSignalFramework");
+
             project.WriteToFile(projectPath);
-        }
-
-        static void AddWidgetExtensionToPodFile(string outputPath)
-        {
-            var podfilePath = Path.Combine(outputPath, "Podfile");
-
-            if (!File.Exists(podfilePath))
-            {
-                Debug.LogError($"Could not find Podfile {podfilePath}!");
-                return;
-            }
-
-            // Keep the widget extension pinned to the same OneSignalXCFramework version as the
-            // core plugin so CocoaPods can resolve a single shared version across targets.
-            var requiredVersion = ResolveOneSignalXCFrameworkVersion();
-            var versionConstraint =
-                requiredVersion != null ? $"'{requiredVersion}'" : "'>= 5.0.2', '< 6.0.0'";
-            var requiredTarget =
-                $"target '{WidgetExtensionTargetName}' do\n  pod 'OneSignalXCFramework', {versionConstraint}\nend\n";
-
-            var podfile = File.ReadAllText(podfilePath);
-            var podfileRegex = new Regex(
-                $@"target '{WidgetExtensionTargetName}' do\n  pod 'OneSignalXCFramework', '(.+)'\nend\n"
-            );
-
-            if (!podfileRegex.IsMatch(podfile))
-                podfile += requiredTarget;
-            else
-            {
-                var podfileTarget = podfileRegex.Match(podfile).ToString();
-                podfile = podfile.Replace(podfileTarget, requiredTarget);
-            }
-
-            File.WriteAllText(podfilePath, podfile);
-        }
-
-        static string ResolveOneSignalXCFrameworkVersion()
-        {
-            var dependenciesFilePath = Path.Combine(
-                "Assets",
-                "OneSignal",
-                "Editor",
-                "OneSignaliOSDependencies.xml"
-            );
-
-            if (!File.Exists(dependenciesFilePath))
-            {
-                Debug.LogWarning(
-                    $"Could not find {dependenciesFilePath}; falling back to default OneSignalXCFramework version range."
-                );
-                return null;
-            }
-
-            var dependenciesFile = File.ReadAllText(dependenciesFilePath);
-            var dependenciesRegex = new Regex(
-                "(?<=<iosPod name=\"OneSignalXCFramework\" version=\")[^\"]+(?=\" addToAllTargets=\"true\" />)"
-            );
-
-            if (!dependenciesRegex.IsMatch(dependenciesFile))
-            {
-                Debug.LogWarning(
-                    $"Could not read OneSignalXCFramework version from {dependenciesFilePath}; falling back to default version range."
-                );
-                return null;
-            }
-
-            return dependenciesRegex.Match(dependenciesFile).ToString();
         }
 
         static void CopyFileOrDirectory(string sourcePath, string destinationPath)

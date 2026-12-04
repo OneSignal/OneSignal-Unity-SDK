@@ -1,5 +1,5 @@
-# Filename (cd.yml) should match the workflow filename in Trusted Publisher setting on npmjs
-name: Publish to NPM & Github
+name: Create GitHub release
+# Packages ship through the Unity Asset Store, signed and uploaded with Asset Store Publishing Tools.
 on:
   workflow_dispatch:
   pull_request:
@@ -10,79 +10,35 @@ on:
       - rel/**
 
 permissions:
-  id-token: write # Required for OIDC
   contents: write
   pull-requests: read # Required by called github-release.yml
 
 jobs:
-  publish:
+  prepare:
     if: |
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.merged == true &&
       contains(github.event.pull_request.title, 'chore: Release'))
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.npm-tag.outputs.version }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: "24"
-          registry-url: "https://registry.npmjs.org"
-          cache: ""
-
-      - name: Determine npm tag
-        id: npm-tag
-        run: |
-          VERSION=$(node -p "require('./com.onesignal.unitysdk.core/package.json').version")
-          echo "Detected version: $VERSION"
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          TAG=""
-          if echo "$VERSION" | grep -qi "alpha"; then
-            TAG="alpha"
-          elif echo "$VERSION" | grep -qi "beta"; then
-            TAG="beta"
-          fi
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-          echo "Using tag: [$TAG]"
-
-      - name: Debug tag output
-        run: |
-          echo "Tag from output: [${{ steps.npm-tag.outputs.tag }}]"
-
       - name: Validate Unity distribution layout
         run: python3 .github/scripts/validate-unity-distribution.py
 
-      - name: Publish packages
+      - name: Read version
+        id: version
         run: |
-          publish_pkg() {
-            local pkg=$1
-            cd "$pkg"
-            VERSION=$(node -p "require('./package.json').version")
-            echo "Publishing $pkg@$VERSION"
-            if npm view "$pkg@$VERSION" version 2>/dev/null; then
-              echo "Version $VERSION already published, skipping"
-            else
-              TAG="${{ steps.npm-tag.outputs.tag }}"
-              if [ -n "$TAG" ]; then
-                npm publish --access public --provenance --tag "$TAG"
-              else
-                npm publish --access public --provenance
-              fi
-            fi
-            cd ..
-          }
-          publish_pkg com.onesignal.unitysdk.core
-          publish_pkg com.onesignal.unitysdk.android
-          publish_pkg com.onesignal.unitysdk.ios
+          VERSION=$(jq -r .version com.onesignal.unitysdk.core/package.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
   create_github_release:
-    needs: publish
+    needs: prepare
     uses: OneSignal/sdk-shared/.github/workflows/github-release.yml@main
     secrets:
       GH_PUSH_TOKEN: ${{ secrets.GH_PUSH_TOKEN }}
     with:
-      version: ${{ needs.publish.outputs.version }}
+      version: ${{ needs.prepare.outputs.version }}

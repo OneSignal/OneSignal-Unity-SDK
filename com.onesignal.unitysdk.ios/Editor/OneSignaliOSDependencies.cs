@@ -25,76 +25,32 @@
  * THE SOFTWARE.
  */
 
-using System;
 using System.IO;
 using UnityEditor;
-using UnityDebug = UnityEngine.Debug;
 
 namespace OneSignalSDK.iOS
 {
+    /// <summary>
+    /// Removes the External Dependency Manager file that earlier versions generated to install
+    /// OneSignal through CocoaPods. Left in place, the pods would duplicate the Swift package.
+    /// </summary>
     [InitializeOnLoad]
     internal static class OneSignaliOSDependencies
     {
-        static OneSignaliOSDependencies()
-        {
-            if (AssetDatabase.IsAssetImportWorkerProcess())
-                return;
-
-            OneSignalSDK.OneSignalSDKSettings.Changed += WriteDependencies;
-            WriteDependencies();
-        }
-
-        internal static void WriteDependencies()
-        {
-            var contents = OneSignalSDK.OneSignalSDKSettings.EffectiveDisableLocation
-                ? DisabledLocationDependencies
-                : DefaultDependencies;
-
-            try
-            {
-                if (
-                    File.Exists(_dependenciesPath)
-                    && File.ReadAllText(_dependenciesPath) == contents
-                )
-                    return;
-
-                Directory.CreateDirectory(Path.GetDirectoryName(_dependenciesPath));
-                File.WriteAllText(_dependenciesPath, contents);
-                AssetDatabase.ImportAsset(_dependenciesPath);
-            }
-            catch (Exception exception)
-            {
-                UnityDebug.LogWarning(
-                    $"Could not update OneSignal iOS dependencies at {_dependenciesPath}: {exception.Message}"
-                );
-            }
-        }
-
-        // CocoaPods trunk is read-only, so newer OneSignalXCFramework versions ship only via SPM.
-        internal const string Version = "5.8.1";
-
-        private static readonly string _dependenciesPath = Path.Combine(
+        private static readonly string LegacyDependenciesPath = Path.Combine(
             "Assets",
             "OneSignal",
             "Editor",
             "OneSignaliOSDependencies.xml"
         );
 
-        private static string DefaultDependencies =>
-            $@"<dependencies>
-  <iosPods>
-    <iosPod name=""OneSignalXCFramework"" version=""{Version}"" addToAllTargets=""true"" />
-  </iosPods>
-</dependencies>
-";
+        static OneSignaliOSDependencies()
+        {
+            if (AssetDatabase.IsAssetImportWorkerProcess())
+                return;
 
-        private static string DisabledLocationDependencies =>
-            $@"<dependencies>
-  <iosPods>
-    <iosPod name=""OneSignalXCFramework/OneSignal"" version=""{Version}"" addToAllTargets=""true"" />
-    <iosPod name=""OneSignalXCFramework/OneSignalInAppMessages"" version=""{Version}"" addToAllTargets=""true"" />
-  </iosPods>
-</dependencies>
-";
+            if (File.Exists(LegacyDependenciesPath))
+                AssetDatabase.DeleteAsset(LegacyDependenciesPath);
+        }
     }
 }
