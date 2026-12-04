@@ -213,6 +213,9 @@ namespace OneSignalDemo
             // uncomment to test preventing the default display behavior
             // e.PreventDefault();
 
+            // uncomment to drop the notification so it can never be displayed
+            // e.PreventDefault(true);
+
             // call this after PreventDefault() (within about 25 seconds) to force display
             // e.Notification.Display();
 
