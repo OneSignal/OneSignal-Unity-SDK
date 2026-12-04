@@ -37,7 +37,7 @@ namespace OneSignalDemo.UI
 
         private void OnEnable()
         {
-            ConfigureAndroidStatusBar();
+            SystemBars.EnableEdgeToEdge(_uiDocument.panelSettings);
 
             if (_viewModel == null)
             {
@@ -75,29 +75,6 @@ namespace OneSignalDemo.UI
             ApplySafeArea();
         }
 
-        private static void ConfigureAndroidStatusBar()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            Screen.fullScreen = false;
-            try
-            {
-                var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
-                activity.Call(
-                    "runOnUiThread",
-                    new AndroidJavaRunnable(() =>
-                    {
-                        var window = activity.Call<AndroidJavaObject>("getWindow");
-                        window.Call("addFlags", unchecked((int)0x80000000));
-                        window.Call("clearFlags", 0x04000000);
-                        window.Call("setStatusBarColor", unchecked((int)0xFFE54B4D));
-                    })
-                );
-            }
-            catch (System.Exception) { }
-#endif
-        }
-
         private void ApplySafeArea()
         {
             if (_root == null)
@@ -107,13 +84,18 @@ namespace OneSignalDemo.UI
             if (float.IsNaN(rootHeight) || rootHeight <= 0 || Screen.height <= 0)
                 return;
 
-            var safe = Screen.safeArea;
+            var (topInset, bottomInset) = SystemBars.Insets;
             float scale = rootHeight / Screen.height;
-            float top = (Screen.height - safe.yMax) * scale;
+            float top = topInset * scale;
 
             var statusSpacer = _root.Q("status_bar_spacer");
             if (statusSpacer != null)
                 statusSpacer.style.height = top;
+
+            // The list scrolls behind the navigation bar / home indicator; this inset
+            // lets the last item scroll clear of it.
+            float bottom = bottomInset * scale;
+            _contentRoot.style.paddingBottom = 16 + bottom;
         }
 
         private void BuildScreen()
@@ -225,12 +207,11 @@ namespace OneSignalDemo.UI
             _contentRoot.Add(_liveActivitiesSection.Root);
 #endif
 
-            var nextButton = SectionBuilder.CreatePrimaryButton(
-                "NEXT SCREEN",
+            var nextButton = SectionBuilder.CreateSecondaryButton(
+                "Next Screen",
                 "next_screen_button",
                 () => SceneManager.LoadScene("Secondary")
             );
-            nextButton.style.marginTop = 24;
             _contentRoot.Add(nextButton);
         }
 

@@ -20,7 +20,7 @@ namespace OneSignalDemo.UI.Sections
             var header = new VisualElement();
             header.AddToClassList("section-header");
 
-            var titleLabel = new Label(title.ToUpperInvariant());
+            var titleLabel = new Label(title);
             titleLabel.name = name;
             titleLabel.AddToClassList("section-title");
             titleLabel.AddToClassList("text-section-header");
@@ -128,12 +128,12 @@ namespace OneSignalDemo.UI.Sections
             return btn;
         }
 
-        public static Button CreateDestructiveButton(string text, string name, Action onClick)
+        public static Button CreateSecondaryButton(string text, string name, Action onClick)
         {
             var btn = new Button(onClick);
             btn.name = name;
             btn.text = text;
-            btn.AddToClassList("destructive-button");
+            btn.AddToClassList("secondary-button");
             AccessibilityBridge.RegisterE2ETapTarget(btn, () => btn.enabledInHierarchy, onClick);
             return btn;
         }
@@ -191,10 +191,17 @@ namespace OneSignalDemo.UI.Sections
             return item;
         }
 
+        public const string UnsetValue = "\u2014";
+
+        /// <summary>
+        /// Card row: label on the left, value on the right. With <paramref name="copyable"/>,
+        /// a copy icon follows the value while it is set; only the icon copies.
+        /// </summary>
         public static VisualElement CreateInlineKeyValue(
             string key,
             string value,
-            string name = null
+            string name = null,
+            bool copyable = false
         )
         {
             var row = new VisualElement();
@@ -204,16 +211,46 @@ namespace OneSignalDemo.UI.Sections
 
             var keyLabel = new Label(key);
             keyLabel.AddToClassList("key-value-inline-key");
-            keyLabel.AddToClassList("text-body-medium");
+            keyLabel.AddToClassList("text-card-label");
             row.Add(keyLabel);
 
-            var valueLabel = new Label(value);
+            var valueLabel = new Label();
             valueLabel.name = name != null ? $"{name}_value" : null;
             valueLabel.AddToClassList("key-value-inline-value");
             valueLabel.AddToClassList("text-card-value");
             row.Add(valueLabel);
 
+            if (copyable)
+            {
+                void Copy() => Clipboard.Copy(valueLabel.userData as string, key);
+                var copyButton = new Button(Copy);
+                copyButton.name = $"Copy {key}";
+                copyButton.text = MaterialIcons.ContentCopy;
+                copyButton.AddToClassList("copy-button");
+                AccessibilityBridge.RegisterE2ETapTarget(
+                    copyButton,
+                    () => copyButton.resolvedStyle.display != DisplayStyle.None,
+                    Copy,
+                    copyButton.name
+                );
+                row.Add(copyButton);
+            }
+
+            SetInlineValue(row, value);
             return row;
+        }
+
+        /// <summary>Sets a card row's value, showing "—" and hiding the copy icon while unset.</summary>
+        public static void SetInlineValue(VisualElement row, string value)
+        {
+            var isSet = !string.IsNullOrEmpty(value);
+            var valueLabel = row.Q<Label>(className: "key-value-inline-value");
+            valueLabel.text = isSet ? value : UnsetValue;
+            valueLabel.userData = value;
+            valueLabel.EnableInClassList("key-value-inline-value--unset", !isSet);
+            var copyButton = row.Q<Button>(className: "copy-button");
+            if (copyButton != null)
+                copyButton.style.display = isSet ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public static VisualElement CreateSingleItem(
@@ -229,7 +266,7 @@ namespace OneSignalDemo.UI.Sections
             if (sectionKey != null)
                 label.name = $"{sectionKey}_value_{value}";
             label.AddToClassList("key-value-key");
-            label.AddToClassList("text-card-label");
+            label.AddToClassList("text-body-medium");
             label.AddToClassList("flex-grow");
             item.Add(label);
 

@@ -10,12 +10,12 @@ namespace OneSignalDemo.UI.Sections
         private static readonly InAppMessageType[] Types =
         {
             InAppMessageType.TopBanner,
-            InAppMessageType.BottomBanner,
             InAppMessageType.CenterModal,
-            InAppMessageType.Html,
+            InAppMessageType.BottomBanner,
             InAppMessageType.FullScreen,
-            InAppMessageType.FullBleed,
             InAppMessageType.Carousel,
+            InAppMessageType.Html,
+            InAppMessageType.FullBleed,
             InAppMessageType.CarouselBleed,
         };
 
@@ -42,14 +42,16 @@ namespace OneSignalDemo.UI.Sections
 
             var buttonGrid = SectionBuilder.CreateButtonGrid();
             section.Add(buttonGrid);
-            foreach (var type in Types)
+            for (var i = 0; i < Types.Length; i++)
             {
+                var type = Types[i];
+                var name = $"send_iam_{type.TriggerValue()}_button";
+                void Send() => _viewModel.SendInAppMessage(type);
+                // The first row of four are the common layouts; the rest are secondary.
                 buttonGrid.Add(
-                    SectionBuilder.CreatePrimaryButton(
-                        type.DisplayName().ToUpperInvariant(),
-                        $"send_iam_{type.TriggerValue()}_button",
-                        () => _viewModel.SendInAppMessage(type)
-                    )
+                    i < 4
+                        ? SectionBuilder.CreatePrimaryButton(type.DisplayName(), name, Send)
+                        : SectionBuilder.CreateSecondaryButton(type.DisplayName(), name, Send)
                 );
             }
 

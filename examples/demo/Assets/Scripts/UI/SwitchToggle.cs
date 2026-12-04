@@ -54,6 +54,7 @@ namespace OneSignalDemo.UI
         {
             _enabled = enabled;
             _track.EnableInClassList("switch-track--disabled", !_enabled);
+            parent?.EnableInClassList("toggle-row--disabled", !_enabled);
         }
 
         private void OnClick(ClickEvent evt)

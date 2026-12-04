@@ -41,7 +41,7 @@ namespace OneSignalDemo.UI.Sections
 
             section.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "ADD SMS",
+                    "Add SMS",
                     "add_sms_button",
                     ShowAddSmsDialog
                 )

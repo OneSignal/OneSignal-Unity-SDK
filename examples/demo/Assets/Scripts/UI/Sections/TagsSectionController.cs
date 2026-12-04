@@ -43,21 +43,21 @@ namespace OneSignalDemo.UI.Sections
             section.Add(buttonGrid);
             buttonGrid.Add(
                 SectionBuilder.CreatePrimaryButton(
-                    "ADD TAG",
+                    "Add Tag",
                     "add_tag_button",
                     ShowAddTagDialog
                 )
             );
             buttonGrid.Add(
-                SectionBuilder.CreatePrimaryButton(
-                    "ADD TAGS",
+                SectionBuilder.CreateSecondaryButton(
+                    "Add Tags",
                     "add_multiple_tags_button",
                     ShowAddMultipleTagsDialog
                 )
             );
 
-            _removeSelectedButton = SectionBuilder.CreateDestructiveButton(
-                "REMOVE TAGS",
+            _removeSelectedButton = SectionBuilder.CreateSecondaryButton(
+                "Remove Tags",
                 "remove_tags_button",
                 ShowRemoveSelectedTagsDialog
             );

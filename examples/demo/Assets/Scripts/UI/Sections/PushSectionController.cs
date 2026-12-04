@@ -9,7 +9,7 @@ namespace OneSignalDemo.UI.Sections
     {
         private readonly AppViewModel _viewModel;
         private readonly VisualElement _root;
-        private Label _pushIdLabel;
+        private VisualElement _pushIdRow;
         private Label _statusLabel;
         private SwitchToggle _enabledToggle;
         private Button _promptButton;
@@ -34,13 +34,13 @@ namespace OneSignalDemo.UI.Sections
 
             var card = SectionBuilder.CreateCard("push_card");
 
-            var pushIdRow = SectionBuilder.CreateInlineKeyValue(
+            _pushIdRow = SectionBuilder.CreateInlineKeyValue(
                 "Push ID",
-                FormatIdValue(_viewModel.PushSubscriptionId),
-                "push_id"
+                _viewModel.PushSubscriptionId,
+                "push_id",
+                copyable: true
             );
-            _pushIdLabel = pushIdRow.Q<Label>("push_id_value");
-            card.Add(pushIdRow);
+            card.Add(_pushIdRow);
 
             card.Add(SectionBuilder.CreateDivider());
 
@@ -69,7 +69,7 @@ namespace OneSignalDemo.UI.Sections
             section.Add(card);
 
             _promptButton = SectionBuilder.CreatePrimaryButton(
-                "PROMPT PUSH",
+                "Prompt Push",
                 "prompt_push_button",
                 () => _viewModel.PromptPush()
             );
@@ -83,7 +83,7 @@ namespace OneSignalDemo.UI.Sections
 
         public void Refresh()
         {
-            _pushIdLabel.text = FormatIdValue(_viewModel.PushSubscriptionId);
+            SectionBuilder.SetInlineValue(_pushIdRow, _viewModel.PushSubscriptionId);
             _statusLabel.text = FormatStatus(_viewModel.IsPushSubscribed);
             _enabledToggle.SetValueWithoutNotify(_viewModel.PushOptedIn);
             _enabledToggle.SetEnabled(_viewModel.HasPermission);
@@ -91,9 +91,6 @@ namespace OneSignalDemo.UI.Sections
                 ? DisplayStyle.None
                 : DisplayStyle.Flex;
         }
-
-        private static string FormatIdValue(string value) =>
-            string.IsNullOrEmpty(value) ? "—" : value;
 
         private static string FormatStatus(bool subscribed) =>
             subscribed ? "Subscribed" : "Unsubscribed";

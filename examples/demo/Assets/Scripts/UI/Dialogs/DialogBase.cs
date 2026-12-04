@@ -96,7 +96,7 @@ namespace OneSignalDemo.UI.Dialogs
             float height = parent.resolvedStyle.height;
             if (float.IsNaN(height) || height <= 0 || Screen.height <= 0)
                 return 0;
-            return (Screen.height - Screen.safeArea.yMax) * height / Screen.height;
+            return SystemBars.Insets.top * height / Screen.height;
         }
 
         protected abstract void BuildContent(VisualElement container);

@@ -1,135 +1,128 @@
+/* Tokens and values follow sdk-shared demo/styles.md. */
 :root {
     --os-primary: #E54B4D;
-    --os-success: #34A853;
-    --os-grey-700: #616161;
-    --os-grey-600: #757575;
-    --os-grey-500: #9E9E9E;
-    --os-light-background: #F8F9FA;
+    --os-primary-pressed: #CA4244;
+    --os-ink: #1F2328;
+    --os-grey-700: #57606A;
+    --os-grey-600: #6E7781;
+    --os-grey-500: #9AA2AC;
+    --os-light-background: #F7F7F7;
     --os-card-background: #FFFFFF;
-    --os-card-border: rgba(0, 0, 0, 0.1);
-    --os-divider: #E8EAED;
-    --os-warning-background: #FFF8E1;
+    --os-card-border: #E5E7EB;
+    --os-control-border: #D5DAE1;
+    --os-divider: #ECEEF2;
+    --os-switch-track: #D0D5DD;
+    --os-neutral-background: #EEF0F3;
+    --os-pressed-overlay: rgba(0, 0, 0, 0.12);
+    --os-warning-background: #FFF9E6;
+    --os-warning-border: #F2D68A;
+    --os-warning-icon: #B7791F;
+    --os-warning-text: #6B4A12;
     --os-backdrop: rgba(0, 0, 0, 0.54);
-    --os-text-primary: #202124;
-    --os-text-secondary: #757575;
-    --os-text-hint: #9E9E9E;
-    --os-log-background: #1E1E1E;
-    --os-log-text: #D4D4D4;
-    --card-gap: 8px;
+    --os-log-background: #16181D;
+    --os-log-header: #1E2128;
+    --os-log-border: rgba(255, 255, 255, 0.08);
+    --os-log-badge: #2B303B;
+    --os-log-muted: #7E8594;
+    --os-log-text: #D8DEE9;
+
+    -unity-font-definition: resource("Fonts/GoogleSansFlex-Regular");
+    color: var(--os-ink);
+}
+
+/* Weights: one static font file each, since UI Toolkit can't pick a weight. */
+.font-medium,
+.text-card-label,
+.text-toggle-label,
+.primary-button,
+.secondary-button,
+.text-collapsible-more {
+    -unity-font-definition: resource("Fonts/GoogleSansFlex-Medium");
+    -unity-font-style: normal;
+}
+
+.text-section-header,
+.text-dialog-title,
+.text-dialog-action,
+.guidance-link,
+.log-header-label,
+.log-count,
+.page-heading {
+    -unity-font-definition: resource("Fonts/GoogleSansFlex-SemiBold");
+    -unity-font-style: normal;
 }
 
 .screen-root {
     background-color: var(--os-light-background);
     flex-grow: 1;
-    color: var(--os-text-primary);
+    color: var(--os-ink);
     font-size: 14px;
-    -unity-font-style: normal;
 }
 
 .text-body-large {
     font-size: 16px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
 }
 
 .text-body-medium {
     font-size: 14px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
 }
 
 .text-body-small {
     font-size: 12px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
-}
-
-.text-label-small {
-    font-size: 11px;
-    -unity-font-style: bold;
-    color: var(--os-text-primary);
-    -unity-font-definition: resource("DroidSansMono");
 }
 
 .text-section-header {
-    font-size: 12px;
-    -unity-font-style: bold;
-    color: var(--os-grey-700);
-    letter-spacing: 0.5px;
+    font-size: 15px;
+    color: var(--os-ink);
+    letter-spacing: 0;
 }
 
-.text-card-label {
-    font-size: 14px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
+.text-card-label,
+.text-toggle-label {
+    font-size: 13px;
 }
 
 .text-card-value {
     font-size: 12px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
-    -unity-font-definition: resource("DroidSansMono");
-}
-
-.text-toggle-label {
-    font-size: 14px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
+    color: var(--os-grey-700);
 }
 
 .text-toggle-desc {
     font-size: 12px;
-    -unity-font-style: normal;
     color: var(--os-grey-600);
 }
 
 .text-empty-state {
-    font-size: 14px;
-    -unity-font-style: normal;
-    color: var(--os-grey-600);
+    font-size: 12px;
+    color: var(--os-grey-500);
     -unity-text-align: middle-center;
 }
 
 .text-collapsible-more {
     font-size: 14px;
-    -unity-font-style: bold;
     color: var(--os-primary);
-}
-
-.text-warning {
-    font-size: 12px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
 }
 
 .hint-text {
     font-size: 12px;
-    color: var(--os-text-hint);
+    color: var(--os-grey-500);
     -unity-text-align: middle-center;
-    margin-top: 4px;
     white-space: normal;
 }
 
-.text-warning-link {
-    font-size: 12px;
-    -unity-font-style: bold;
-    color: var(--os-primary);
-}
-
 .text-dialog-title {
-    font-size: 24px;
-    -unity-font-style: normal;
-    color: var(--os-text-primary);
+    font-size: 20px;
 }
 
 .text-dialog-action {
     font-size: 14px;
-    -unity-font-style: bold;
     color: var(--os-primary);
 }
 
+/* Screen layout */
+
 .scroll-content {
-    padding: 0 16px 24px 16px;
+    padding: 16px 16px 16px 16px;
 }
 
 .status-bar-spacer {
@@ -140,9 +133,9 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 14px 16px;
+    height: 48px;
+    padding: 0 16px;
     background-color: var(--os-primary);
-    border-bottom-width: 0;
 }
 
 .app-bar-left {
@@ -161,10 +154,23 @@
 }
 
 .app-bar-title {
-    font-size: 14px;
-    -unity-font-style: normal;
+    font-size: 16px;
     color: white;
 }
+
+.back-button {
+    font-size: 22px;
+    background-color: transparent;
+    border-width: 0;
+    margin: 0 8px 0 -8px;
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    color: white;
+    -unity-font-definition: resource("MaterialIcons-Regular");
+}
+
+/* Log View */
 
 .log-view {
     background-color: var(--os-log-background);
@@ -174,30 +180,37 @@
 .log-header {
     flex-direction: row;
     align-items: center;
-    height: 24px;
-    padding: 0 16px;
+    height: 28px;
+    padding: 0 8px 0 16px;
+    background-color: var(--os-log-header);
 }
 
 .log-header-label {
-    flex-grow: 1;
     padding: 0;
     margin: 0;
-    font-size: 11px;
-    -unity-font-style: bold;
-    letter-spacing: 0.5px;
-    color: var(--os-grey-500);
-    -unity-font-definition: resource("DroidSansMono");
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--os-log-text);
+}
+
+.log-count {
+    margin: 0 0 0 6px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 10px;
+    color: var(--os-log-muted);
+    background-color: var(--os-log-badge);
 }
 
 .log-header-button {
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 28px;
     padding: 0;
     margin: 0;
     border-width: 0;
     border-radius: 0;
     background-color: rgba(0, 0, 0, 0);
-    color: var(--os-grey-500);
+    color: var(--os-log-muted);
     -unity-font-definition: resource("MaterialIcons-Regular");
     -unity-text-align: middle-center;
 }
@@ -206,10 +219,13 @@
     font-size: 14px;
 }
 
-/* 24px hit boxes; margins keep glyphs 12px apart and flush with the 16px padding. */
 .log-toggle-button {
     font-size: 18px;
-    margin: 0 -3px 0 4px;
+}
+
+.log-divider {
+    height: 1px;
+    background-color: var(--os-log-border);
 }
 
 .log-body {
@@ -217,30 +233,30 @@
 }
 
 .log-body-content {
-    padding: 0 16px 6px 16px;
+    padding: 3px 16px;
 }
 
 .log-entry {
     flex-direction: row;
     align-items: flex-start;
+    padding: 1px 0;
 }
 
 .log-entry-time,
 .log-entry-message,
 .log-empty {
-    font-size: 8px;
+    font-size: 9px;
     padding: 0;
     margin: 0;
-    -unity-font-definition: resource("DroidSansMono");
 }
 
 .log-entry-time,
 .log-empty {
-    color: var(--os-grey-600);
+    color: var(--os-log-muted);
 }
 
 .log-entry-time {
-    margin-right: 5px;
+    margin-right: 6px;
     flex-shrink: 0;
 }
 
@@ -251,15 +267,31 @@
     color: var(--os-log-text);
 }
 
+/* Sections. UI Toolkit has no gap, so every element after the header gets the 8px gap
+   as a top margin, and button grids move it onto their buttons. */
+
 .section-container {
+    margin-bottom: 20px;
+}
+
+.section-container > *,
+.section-container > .primary-button,
+.section-container > .secondary-button {
+    margin-top: 8px;
+}
+
+.section-container > .section-header {
+    margin-top: 0;
+}
+
+.section-container > .button-grid {
+    margin-top: 0;
 }
 
 .section-header {
     flex-direction: row;
     align-items: center;
-    margin-bottom: var(--card-gap);
-    margin-top: 4px;
-    padding: 0 4px;
+    height: 24px;
 }
 
 .section-title {
@@ -270,33 +302,26 @@
     -unity-font-definition: resource("MaterialIcons-Regular");
 }
 
+/* 44px touch target around an 18px glyph that lines up with the card's right edge. */
 .info-button {
-    /* 44px touch target meets the iOS HIG minimum. The Material icon
-       glyph is still rendered at 18px (font-size), centered via text-align,
-       so the button looks unchanged but absorbs small Appium tap-coord
-       drift after ScrollView momentum / accessibility-frame settle. The
-       transparent background keeps it visually identical. The negative
-       right margin pulls the icon's visual center toward the row edge,
-       matching the alignment used in the other SDK demos. */
     width: 44px;
     height: 44px;
+    margin: -10px -13px -10px 0;
+    padding: 0;
     background-color: rgba(0, 0, 0, 0);
-    color: var(--os-grey-500);
+    color: var(--os-grey-600);
     font-size: 18px;
     -unity-font-definition: resource("MaterialIcons-Regular");
     -unity-text-align: middle-center;
     border-width: 0;
     border-radius: 0;
-    padding: 0;
-    margin: 0 -11px 0 0;
 }
 
 .card {
     background-color: var(--os-card-background);
     border-radius: 12px;
-    padding: 12px;
-    margin-bottom: var(--card-gap);
-    border-width: 2px;
+    padding: 12px 16px;
+    border-width: 1px;
     border-color: var(--os-card-border);
 }
 
@@ -306,14 +331,64 @@
     margin: 8px 0;
 }
 
+/* List dividers: 5 above, 1 below, so rows read evenly spaced (styles.md List Items). */
 .divider--tight {
-    margin: 0;
+    margin: 5px 0 1px 0;
 }
+
+/* Card rows */
+
+.key-value-inline {
+    flex-direction: row;
+    align-items: center;
+    min-height: 24px;
+}
+
+.key-value-inline-key {
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+.key-value-inline-value {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+}
+
+.key-value-inline-value--unset {
+    color: var(--os-grey-500);
+}
+
+/* 48px touch target around a 14px glyph; negative margins keep the row height and glyph position. */
+.copy-button {
+    width: 48px;
+    height: 48px;
+    margin: -12px -17px -12px -9px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--os-grey-600);
+    font-size: 14px;
+    -unity-font-definition: resource("MaterialIcons-Regular");
+    -unity-text-align: middle-center;
+}
+
+.language-dropdown-icon {
+    font-size: 18px;
+    color: var(--os-grey-600);
+    margin-left: 4px;
+}
+
+/* Toggle rows */
 
 .toggle-row {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    padding: 4px 0;
 }
 
 .toggle-label-container {
@@ -322,18 +397,23 @@
     margin-right: 12px;
 }
 
-.toggle-label {
-}
-
 .toggle-description {
     margin-top: 2px;
+}
+
+.toggle-row--disabled .toggle-label {
+    opacity: 0.45;
+}
+
+.toggle-row--disabled .toggle-description {
+    opacity: 0.55;
 }
 
 .switch-track {
     width: 52px;
     height: 32px;
     border-radius: 16px;
-    background-color: #BDBDBD;
+    background-color: var(--os-switch-track);
     flex-shrink: 0;
 }
 
@@ -342,58 +422,82 @@
 }
 
 .switch-track--disabled {
-    background-color: #E0E0E0;
-}
-
-.switch-track--disabled > .switch-thumb {
-    background-color: #F5F5F5;
+    opacity: 0.5;
 }
 
 .switch-thumb {
-    width: 28px;
-    height: 28px;
-    border-radius: 14px;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
     background-color: white;
     position: absolute;
-    top: 2px;
-    left: 2px;
+    top: 4px;
+    left: 4px;
 }
 
 .switch-thumb--on {
     left: auto;
-    right: 2px;
+    right: 4px;
+}
+
+/* Buttons */
+
+.primary-button,
+.secondary-button {
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
 }
 
 .primary-button {
     background-color: var(--os-primary);
     color: white;
-    border-radius: 8px;
-    min-height: 48px;
-    padding: 0 16px;
     border-width: 0;
-    font-size: 14px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    margin-left: 0;
-    margin-right: 0;
-    margin-bottom: var(--card-gap);
 }
 
 .primary-button:hover {
-    background-color: #D43F41;
+    background-color: var(--os-primary);
 }
 
 .primary-button:active {
-    background-color: #C13537;
+    background-color: var(--os-primary-pressed);
 }
 
 .primary-button:disabled {
-    background-color: #BDBDBD;
-    color: #757575;
+    background-color: var(--os-neutral-background);
+    color: var(--os-grey-500);
+    opacity: 1;
 }
 
-/* Two per row via flex-wrap; an odd last button grows to span the row.
-   The negative margins cancel the outer half of each button's gutter. */
+.secondary-button {
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--os-ink);
+    border-width: 1.5px;
+    border-color: var(--os-control-border);
+}
+
+.secondary-button:hover {
+    background-color: rgba(0, 0, 0, 0);
+    border-color: var(--os-control-border);
+}
+
+.secondary-button:active {
+    background-color: var(--os-pressed-overlay);
+}
+
+.secondary-button:disabled {
+    color: var(--os-grey-500);
+    opacity: 1;
+}
+
+/* Two per row via flex-wrap; an odd last button grows to span the row. The negative
+   margins cancel the outer half of each button's gutter, and each button carries the
+   8px row gap above it. */
 .button-grid {
     flex-direction: row;
     flex-wrap: wrap;
@@ -402,35 +506,18 @@
 }
 
 .button-grid > .primary-button,
-.button-grid > .destructive-button {
+.button-grid > .secondary-button {
     flex-grow: 1;
     flex-basis: 40%;
-    margin-left: 4px;
-    margin-right: 4px;
-    padding: 0 8px;
-    white-space: nowrap;
+    margin: 8px 4px 0 4px;
 }
 
-.destructive-button {
-    background-color: transparent;
-    color: var(--os-primary);
-    border-radius: 8px;
-    min-height: 48px;
-    padding: 0 16px;
-    border-width: 1px;
-    border-color: var(--os-primary);
-    font-size: 14px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    margin-left: 0;
-    margin-right: 0;
-    margin-bottom: var(--card-gap);
-}
+/* List items */
 
 .key-value-item {
     flex-direction: row;
     align-items: center;
-    padding: 4px;
+    padding: 0;
 }
 
 .key-value-texts {
@@ -438,89 +525,105 @@
     flex-shrink: 1;
 }
 
-.key-value-key {
-}
-
 .key-value-value {
     margin-top: 2px;
 }
 
-.key-value-inline {
-    flex-direction: row;
-    align-items: center;
-    padding: 0;
-}
-
-.key-value-inline-key {
-    color: var(--os-text-secondary);
-    width: 120px;
-}
-
-.key-value-inline-value {
-    flex-grow: 1;
-    flex-shrink: 1;
-    -unity-text-align: middle-right;
-}
-
 .delete-button {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-    color: var(--os-primary);
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: var(--os-grey-600);
     background-color: transparent;
     border-width: 0;
     -unity-font-definition: resource("MaterialIcons-Regular");
     -unity-text-align: middle-center;
     padding: 0;
-    margin: 0;
-    margin-left: 8px;
+    margin: 0 0 0 8px;
 }
 
 .empty-state {
-    padding: 12px 0;
+    height: 20px;
+    padding: 0;
+    margin: 0;
 }
 
-.readonly-field {
-    font-size: 13px;
-    color: var(--os-text-secondary);
-    padding: 8px 0;
-    white-space: normal;
-    overflow: hidden;
+.collapsible-more {
+    padding: 4px 0;
+    -unity-text-align: middle-center;
+    cursor: link;
 }
 
-.readonly-label {
-    font-size: 12px;
-    color: var(--os-text-hint);
-    margin-bottom: 2px;
-}
+/* Inline input rows (Live Activities) */
 
-.status-row {
+/* 2px above and below each row gives the 4px between rows. */
+.inline-input-row {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    padding: 10px 0;
+    padding: 2px 0;
 }
 
-.status-label {
+.inline-input-label {
+    min-width: 80px;
     font-size: 14px;
-    color: var(--os-text-secondary);
-}
-
-.status-value {
-    font-size: 14px;
-    color: var(--os-text-primary);
-    -unity-font-style: bold;
-}
-
-.status-value-green {
-    color: #34A853;
-}
-
-.language-dropdown-icon {
-    font-size: 18px;
     color: var(--os-grey-600);
-    margin-left: 4px;
 }
+
+.inline-input-field {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.inline-input-field > .unity-text-field__input {
+    background-color: transparent;
+    border-width: 0;
+    -unity-text-align: middle-right;
+    color: var(--os-ink);
+    font-size: 14px;
+}
+
+/* Guidance banner */
+
+.guidance-banner {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: var(--os-warning-border);
+    background-color: var(--os-warning-background);
+}
+
+.guidance-icon {
+    margin: 0 10px 0 0;
+    padding: 0;
+    font-size: 16px;
+    color: var(--os-warning-icon);
+    -unity-font-definition: resource("MaterialIcons-Regular");
+}
+
+.guidance-texts {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.guidance-text {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    color: var(--os-warning-text);
+    white-space: normal;
+}
+
+.guidance-link {
+    margin: 4px 0 0 0;
+    padding: 0;
+    font-size: 12px;
+    color: var(--os-primary);
+    cursor: link;
+}
+
+/* Dropdown */
 
 .dialog-overlay.dropdown-overlay {
     background-color: rgba(0, 0, 0, 0);
@@ -532,75 +635,73 @@
     width: 240px;
     margin: 0;
     padding: 8px 0;
-    border-radius: 8px;
+    border-radius: 12px;
     border-width: 1px;
     border-color: var(--os-card-border);
 }
 
 .dropdown-item {
-    height: 48px;
+    height: 44px;
     padding: 0 16px;
     -unity-text-align: middle-left;
-    font-size: 16px;
+    font-size: 14px;
 }
 
 .dropdown-item--selected {
     color: var(--os-primary);
-    -unity-font-style: bold;
+    -unity-font-definition: resource("Fonts/GoogleSansFlex-Medium");
 }
 
-.guidance-banner {
-    background-color: var(--os-warning-background);
-}
-
-.guidance-text {
-    white-space: normal;
-    margin: 0;
-    padding: 0;
-}
-
-.guidance-link {
-    cursor: link;
-    margin: 0;
-    padding: 0;
-}
-
-.collapsible-more {
-    padding: 4px 0;
-    -unity-text-align: middle-center;
-    cursor: link;
-}
+/* Text inputs */
 
 .input-field {
-    border-radius: 8px;
+    margin: 0 0 12px 0;
+    border-radius: 10px;
     border-width: 1px;
-    border-color: var(--os-grey-700);
+    border-color: var(--os-control-border);
     font-size: 14px;
-    margin-bottom: 8px;
 }
 
 .input-field .unity-base-text-field__input {
     background-color: transparent;
     border-width: 0;
-    padding: 14px 12px;
+    padding: 10px 12px;
+    color: var(--os-ink);
 }
 
+/* The 2px focus border takes 1px from the padding so the field doesn't shift. */
 .input-field:focus {
+    border-width: 2px;
     border-color: var(--os-primary);
 }
 
+.input-field:focus .unity-base-text-field__input {
+    padding: 9px 11px;
+}
+
+/* JWT tokens: 3 lines tall, growing to 5 before scrolling. */
+.input-field--jwt {
+    min-height: 74px;
+    max-height: 110px;
+}
+
+.input-field--jwt .unity-base-text-field__input {
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
 .input-label {
-    color: var(--os-text-secondary);
-    margin-bottom: 4px;
-    -unity-font-style: bold;
+    margin: 0 0 4px 0;
+    color: var(--os-grey-600);
 }
 
 .input-error {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--os-primary);
-    margin-top: -4px;
-    margin-bottom: 4px;
+    margin: -8px 0 8px 0;
 }
+
+/* Dialogs */
 
 .dialog-overlay {
     position: absolute;
@@ -615,39 +716,42 @@
 
 .dialog-container {
     background-color: var(--os-card-background);
-    border-radius: 28px;
-    padding: 24px;
+    border-radius: 24px;
+    padding: 20px 20px 0 20px;
     margin: 24px 16px;
     width: 100%;
     max-width: 400px;
 }
 
 .dialog-title {
-    margin-bottom: 16px;
+    margin: 0 0 12px 0;
 }
 
 .dialog-actions {
     flex-direction: row;
     justify-content: flex-end;
-    margin-top: 16px;
+    margin: 0;
+    padding: 0 0 12px 0;
+}
+
+.dialog-cancel-button,
+.dialog-confirm-button {
+    background-color: transparent;
+    border-width: 0;
+    padding: 8px 12px;
+    margin: 0;
 }
 
 .dialog-cancel-button {
-    background-color: transparent;
-    border-width: 0;
-    padding: 8px 12px;
+    color: var(--os-grey-700);
     margin-right: 8px;
 }
 
-.dialog-confirm-button {
-    background-color: transparent;
-    padding: 8px 12px;
-    border-width: 0;
-}
-
+.dialog-cancel-button:disabled,
 .dialog-confirm-button:disabled {
     background-color: transparent;
     color: var(--os-grey-500);
+    opacity: 1;
 }
 
 .dialog-row {
@@ -657,14 +761,14 @@
 .dialog-row .input-field {
     flex-grow: 1;
     margin-right: 8px;
-    margin-bottom: 0;
 }
 
 .dialog-row-delete {
     width: 32px;
     height: 32px;
+    margin-bottom: 12px;
     font-size: 20px;
-    color: var(--os-text-hint);
+    color: var(--os-grey-600);
     background-color: transparent;
     border-width: 0;
     -unity-font-definition: resource("MaterialIcons-Regular");
@@ -678,6 +782,7 @@
     background-color: transparent;
     border-width: 0;
     padding: 8px;
+    margin: 0 0 12px 0;
     align-self: center;
     align-items: center;
 }
@@ -692,20 +797,33 @@
 .dialog-add-row-label {
     font-size: 13px;
     color: var(--os-primary);
+    -unity-font-definition: resource("Fonts/GoogleSansFlex-Medium");
 }
+
+.dialog-field-group {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.dialog-field-group-left {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 8px;
+}
+
+/* Checkbox and radio rows: the whole row is tappable, 6px vertical padding,
+   12px between the control and its label. */
 
 .checkbox-row {
     flex-direction: row;
     align-items: center;
-    min-height: 16px;
-    margin-bottom: 8px;
+    padding: 6px 0;
 }
 
 .checkbox-row .unity-toggle {
     --unity-field-label-width: 0px;
     align-self: center;
-    margin-top: 0;
-    margin-bottom: 0;
+    margin: 0;
 }
 
 .checkbox-row .unity-base-field__label {
@@ -714,25 +832,23 @@
 
 .checkbox-row .unity-base-field__input {
     align-self: center;
-    margin-top: 0;
-    margin-bottom: 0;
+    margin: 0;
 }
 
 .checkbox-label {
-    margin-left: 8px;
+    margin: 0 0 0 12px;
+    font-size: 16px;
     align-self: center;
-    margin-top: 0;
-    margin-bottom: 0;
 }
 
 .checkbox-row .unity-toggle__checkmark,
 .checkbox-row .unity-checkmark {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     border-radius: 2px;
     background-color: white;
     border-width: 2px;
-    border-color: black;
+    border-color: var(--os-grey-600);
 }
 
 .checkbox--checked .unity-toggle__checkmark,
@@ -742,12 +858,13 @@
     -unity-background-image-tint-color: white;
 }
 
-
 .radio-row {
     flex-direction: row-reverse !important;
     justify-content: flex-end !important;
     align-items: center !important;
-    padding: 8px 0;
+    padding: 6px 0;
+    margin: 0;
+    font-size: 16px;
     --unity-field-label-width: 0px;
 }
 
@@ -757,8 +874,10 @@
     width: auto !important;
     min-width: 0 !important;
     -unity-text-align: middle-left !important;
-    margin-left: 8px;
+    margin-left: 12px;
     margin-right: 0 !important;
+    font-size: 16px;
+    color: var(--os-ink);
 }
 
 .radio-row .unity-base-field__input {
@@ -779,6 +898,8 @@
     background-color: var(--os-primary);
 }
 
+/* Snackbar */
+
 .toast-container {
     position: absolute;
     bottom: 32px;
@@ -788,36 +909,36 @@
 }
 
 .toast-label {
-    background-color: #323232;
+    background-color: var(--os-ink);
     color: white;
-    border-radius: 8px;
-    padding: 12px 20px;
+    border-radius: 10px;
+    padding: 12px 16px;
     font-size: 14px;
     -unity-text-align: middle-center;
 }
+
+/* Tooltip dialog */
 
 .tooltip-option {
     margin-bottom: 8px;
 }
 
 .tooltip-option-name {
-    -unity-font-style: bold;
+    -unity-font-definition: resource("Fonts/GoogleSansFlex-SemiBold");
 }
 
 .tooltip-option-desc {
-    color: var(--os-text-secondary);
+    color: var(--os-grey-600);
     margin-top: 2px;
     white-space: normal;
 }
 
-.back-button {
-    font-size: 22px;
-    background-color: transparent;
-    border-width: 0;
-    margin-right: 8px;
-    color: white;
-    -unity-font-definition: resource("MaterialIcons-Regular");
+.tooltip-description {
+    white-space: normal;
+    margin-bottom: 12px;
 }
+
+/* Secondary screen */
 
 .centered-content {
     flex-grow: 1;
@@ -826,29 +947,14 @@
 }
 
 .page-heading {
-    font-size: 24px;
-    -unity-font-style: bold;
-}
-
-.tooltip-description {
-    white-space: normal;
-    margin-bottom: 12px;
-}
-
-.dialog-field-group {
-    flex-grow: 1;
-    flex-basis: 0;
-}
-
-.dialog-field-group-left {
-    flex-grow: 1;
-    flex-basis: 0;
-    margin-right: 8px;
+    font-size: 20px;
 }
 
 .flex-grow {
     flex-grow: 1;
 }
+
+/* Hide scrollbars; the content scrolls by touch. */
 
 Scroller {
     width: 0;
@@ -870,14 +976,6 @@ Scroller {
     height: 0;
     min-height: 0;
     max-height: 0;
-}
-
-.inline-input-field > .unity-text-field__input {
-    background-color: transparent;
-    border-width: 0;
-    -unity-text-align: upper-right;
-    color: var(--os-text-primary);
-    font-size: 14px;
 }
 
 .unity-base-slider {

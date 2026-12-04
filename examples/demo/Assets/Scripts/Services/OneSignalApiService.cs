@@ -99,15 +99,31 @@ namespace OneSignalDemo.Services
             return await PostNotification(payload.ToString());
         }
 
-        public async Task<UserData> FetchUser(string onesignalId)
+        public Task<UserData> FetchUser(string onesignalId)
         {
-            if (string.IsNullOrEmpty(onesignalId) || string.IsNullOrEmpty(_appId))
+            if (string.IsNullOrEmpty(onesignalId))
+                return Task.FromResult<UserData>(null);
+            return FetchUser($"onesignal_id/{Uri.EscapeDataString(onesignalId)}", null);
+        }
+
+        /// <summary>Identity Verification apps reject the onesignal_id lookup, so use the JWT.</summary>
+        public Task<UserData> FetchUserByExternalId(string externalId, string jwt)
+        {
+            if (string.IsNullOrEmpty(externalId))
+                return Task.FromResult<UserData>(null);
+            return FetchUser($"external_id/{Uri.EscapeDataString(externalId)}", jwt);
+        }
+
+        private async Task<UserData> FetchUser(string alias, string jwt)
+        {
+            if (string.IsNullOrEmpty(_appId))
                 return null;
 
-            var url =
-                $"https://api.onesignal.com/apps/{_appId}/users/by/onesignal_id/{onesignalId}";
+            var url = $"https://api.onesignal.com/apps/{_appId}/users/by/{alias}";
             var request = UnityWebRequest.Get(url);
             request.SetRequestHeader("Accept", "application/json");
+            if (!string.IsNullOrEmpty(jwt))
+                request.SetRequestHeader("Authorization", $"Bearer {jwt}");
 
             var tcs = new TaskCompletionSource<bool>();
             var operation = request.SendWebRequest();
