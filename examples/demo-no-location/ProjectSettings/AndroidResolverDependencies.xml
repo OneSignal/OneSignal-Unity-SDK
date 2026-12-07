@@ -1,8 +1,8 @@
 <dependencies>
   <packages>
-    <package>com.onesignal:core:5.11.0</package>
-    <package>com.onesignal:notifications:5.11.0</package>
-    <package>com.onesignal:in-app-messages:5.11.0</package>
+    <package>com.onesignal:core:5.11.1</package>
+    <package>com.onesignal:notifications:5.11.1</package>
+    <package>com.onesignal:in-app-messages:5.11.1</package>
   </packages>
   <files />
   <settings>
