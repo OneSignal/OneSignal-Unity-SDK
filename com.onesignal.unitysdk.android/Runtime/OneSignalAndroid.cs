@@ -173,8 +173,7 @@ namespace OneSignalSDK.Android
                 _liveActivities = new AndroidLiveActivitiesManager();
             }
 
-            // Native may have resolved a cached app id instead of the one passed in, so publishing
-            // a missing value here would hand OnInitialize an AppId the SDK is not using.
+            // With no appId, native may use a cached id, so there is nothing to publish.
             if (!string.IsNullOrEmpty(appId))
             {
                 _completedInit(appId);
