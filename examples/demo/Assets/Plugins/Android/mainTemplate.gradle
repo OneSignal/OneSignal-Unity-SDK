@@ -9,7 +9,7 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation 'com.google.firebase:firebase-messaging:25.1.3'
 // Android Resolver Dependencies Start
-    implementation 'com.onesignal:OneSignal:5.11.0' // Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml:6
+    implementation 'com.onesignal:OneSignal:5.11.1' // Assets/OneSignal/Editor/OneSignalAndroidDependencies.xml:6
 // Android Resolver Dependencies End
 **DEPS**}
 
