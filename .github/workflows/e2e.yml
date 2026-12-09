@@ -50,7 +50,7 @@ jobs:
       - name: Enable E2E accessibility
         run: |
           manifest="$PROJECT_PATH/Packages/manifest.json"
-          jq '.dependencies["com.unity.modules.accessibility"] = "1.0.0"' "$manifest" > "$manifest.tmp"
+          jq '.dependencies["com.unity.modules.accessibility"] = "1.0.0" | del(.dependencies["com.unity.upm-publishing-tools"])' "$manifest" > "$manifest.tmp"
           mv "$manifest.tmp" "$manifest"
           printf '%s\n' '-define:ONESIGNAL_E2E_ACCESSIBILITY' > "$PROJECT_PATH/Assets/csc.rsp"
 
@@ -154,6 +154,7 @@ jobs:
           path = Path("examples/demo/Packages/manifest.json")
           manifest = json.loads(path.read_text())
           manifest["dependencies"]["com.unity.modules.accessibility"] = "1.0.0"
+          manifest["dependencies"].pop("com.unity.upm-publishing-tools", None)
           path.write_text(json.dumps(manifest, indent=2) + "\n")
           PY
           printf '%s\n' '-define:ONESIGNAL_E2E_ACCESSIBILITY' > examples/demo/Assets/csc.rsp
