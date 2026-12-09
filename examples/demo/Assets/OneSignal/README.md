@@ -58,7 +58,7 @@ You must generate the appropriate credentials for the platform(s) you are releas
 
 > Version 6.1.0 adds OneSignal to iOS builds as a Swift package instead of CocoaPods, and requires Unity 6. See the [v5 to v6 migration guide](MIGRATION_GUIDE_v5_to_v6.md).
 
-1. Add the OneSignal Unity SDK as an available asset to your account by clicking **Add to My Assets** from [our listing on the Unity Asset Store](https://assetstore.unity.com/packages/add-ons/services/billing/onesignal-sdk-193316).
+1. Add the OneSignal Unity SDK as an available asset to your account by clicking **Add to My Assets** from [our listing on the Unity Asset Store](https://assetstore.unity.com/packages/sdk/onesignal-unity-sdk-1938177).
 2. Find the package waiting for you to download by clicking **Open in Unity** from that same page. This will open the Unity Editor and its Package Manager window.
 3. Install **OneSignal SDK Android** and/or **OneSignal SDK iOS** from the product. Unity installs **OneSignal SDK Core** automatically as a dependency.
 4. Open **Window > OneSignal SDK Setup** and complete the remaining platform setup steps.
