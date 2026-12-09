@@ -42,7 +42,7 @@ namespace OneSignalSDK
     /// </summary>
     public static partial class OneSignal
     {
-        public const string Version = "6.0.0";
+        public const string Version = "6.1.0";
 
         /// <summary>
         /// The default static instance of the OneSignal Unity SDK

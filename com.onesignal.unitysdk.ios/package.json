@@ -1,12 +1,12 @@
 {
   "name": "com.onesignal.unitysdk.ios",
   "displayName": "OneSignal SDK iOS",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "unity": "6000.0",
   "unityRelease": "23f1",
   "description": "iOS platform implementation for the OneSignal Unity SDK, including the native bridge and Xcode post-processing that adds the OneSignal Swift package.",
   "dependencies": {
-    "com.onesignal.unitysdk.core": "6.0.0"
+    "com.onesignal.unitysdk.core": "6.1.0"
   },
   "keywords": [
     "push-notifications",
