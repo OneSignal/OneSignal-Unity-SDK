@@ -41,11 +41,10 @@ namespace OneSignalSDK.LiveActivities
 
         /// <summary>
         /// Deletes the association between a customer defined activityId with a Live Activity temporary push token on
-        /// OneSignal's server
+        /// OneSignal's server, stopping updates for the activity on this device. Does not end or dismiss the activity.
         /// </summary>
         /// <remarks>iOS Only</remarks>
         /// <returns>Awaitable boolean of whether the operation succeeded or failed</returns>
-        [System.Obsolete("Currently unsupported, avoid using this method.")]
         Task<bool> ExitAsync(string activityId);
 
         /// <summary>

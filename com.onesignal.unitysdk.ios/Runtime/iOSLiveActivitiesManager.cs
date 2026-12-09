@@ -80,7 +80,6 @@ namespace OneSignalSDK.iOS.LiveActivities
             return await proxy;
         }
 
-        [System.Obsolete("Currently unsupported, avoid using this method.")]
         public async Task<bool> ExitAsync(string activityId)
         {
             if (InputGuard.IsMissing(activityId, "exit: activityId"))

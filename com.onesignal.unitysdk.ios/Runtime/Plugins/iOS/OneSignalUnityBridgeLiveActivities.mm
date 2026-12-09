@@ -48,16 +48,13 @@ typedef void (*BooleanResponseDelegate)(int hashCode, bool response);
 
 extern "C" {
     void _oneSignalEnterLiveActivity(const char* activityId, const char* token, int hashCode, BooleanResponseDelegate callback) {
-        [OneSignal.LiveActivities enter:TO_NSSTRING(activityId)
-                        withToken:TO_NSSTRING(token)
-                        withSuccess:^(NSDictionary *result) { CALLBACK(YES); }
-                        withFailure:^(NSError *error) { CALLBACK(NO); }];
+        [OneSignal.LiveActivities enter:TO_NSSTRING(activityId) withToken:TO_NSSTRING(token)];
+        CALLBACK(YES);
     }
 
     void _oneSignalExitLiveActivity(const char* activityId, int hashCode, BooleanResponseDelegate callback) {
-        [OneSignal.LiveActivities exit:TO_NSSTRING(activityId)
-                        withSuccess:^(NSDictionary *result) { CALLBACK(YES); }
-                        withFailure:^(NSError *error) { CALLBACK(NO); }];
+        [OneSignal.LiveActivities exit:TO_NSSTRING(activityId)];
+        CALLBACK(YES);
     }
 
 
