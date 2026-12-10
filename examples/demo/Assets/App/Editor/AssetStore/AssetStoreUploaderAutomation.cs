@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
@@ -13,10 +14,15 @@ namespace App.Editor.AssetStore
     /// Opens the Asset Store Uploader from com.unity.upm-publishing-tools, logs in with the Unity Hub account,
     /// refreshes the listings and expands the product draft.
     /// With -oneSignalUploadAll (or the Upload All menu item) it then clicks Upload All Packages.
+    /// asset-store-upload.sh starts it in an editor that is already open by writing <see cref="RequestFile"/>.
     /// The tool's types are internal, so they are reached by name and reflection.
     /// </summary>
+    [InitializeOnLoad]
     public static class AssetStoreUploaderAutomation
     {
+        // Contains "log-in" or "upload-all". Temp is cleared when the editor quits, so a stale request can't fire later.
+        private const string RequestFile = "Temp/OneSignalAssetStoreRequest";
+        private const double RequestPollSeconds = 1;
         private const string LogPrefix = "[AssetStoreUploader]";
         private const string UploaderMenuPath = "Tools/Asset Store/Uploader";
         private const string UploaderWindowType = "AssetStore.Uploader.UploaderWindow";
@@ -37,6 +43,9 @@ namespace App.Editor.AssetStore
         // The login view is briefly enabled before the tool starts restoring a saved session.
         private const double LoginReadySeconds = 2;
 
+        // Gives the expanded draft time to load its packages and run the tool's manifest checks before uploading.
+        private const double AfterExpandSeconds = 10;
+
         private enum Stage
         {
             LoggingIn,
@@ -53,6 +62,28 @@ namespace App.Editor.AssetStore
         private static Stage _stage;
         private static bool _uploadAll;
         private static List<VisualElement> _uploadingPackages;
+        private static double _nextRequestPoll;
+        private static double _expandedAt;
+
+        static AssetStoreUploaderAutomation()
+        {
+            EditorApplication.update += PollRequestFile;
+        }
+
+        private static void PollRequestFile()
+        {
+            if (EditorApplication.timeSinceStartup < _nextRequestPoll)
+                return;
+            _nextRequestPoll = EditorApplication.timeSinceStartup + RequestPollSeconds;
+
+            if (!File.Exists(RequestFile))
+                return;
+
+            var request = File.ReadAllText(RequestFile).Trim();
+            File.Delete(RequestFile);
+            Debug.Log($"{LogPrefix} Received request '{request}'.");
+            Start(uploadAll: request == "upload-all");
+        }
 
         [MenuItem("OneSignal/Asset Store/Open Uploader and Log In")]
         public static void OpenUploaderAndLogIn()
@@ -200,13 +231,17 @@ namespace App.Editor.AssetStore
                 return;
             }
 
-            Debug.Log($"{LogPrefix} Expanded '{ProductName}'.");
+            Debug.Log($"{LogPrefix} Expanded '{ProductName}'. Waiting {AfterExpandSeconds}s before uploading.");
+            _expandedAt = EditorApplication.timeSinceStartup;
             _stage = Stage.CheckingPackages;
         }
 
         // Upload All skips packages that are missing or fail the tool's manifest checks, so require every package to be ready.
         private static void PollCheckPackages(VisualElement root)
         {
+            if (EditorApplication.timeSinceStartup - _expandedAt < AfterExpandSeconds)
+                return;
+
             var workflowElement = FindByTypeName(root, WorkflowElementType);
             var packages = workflowElement == null ? null : GetField(workflowElement, "_packageElements") as IDictionary;
             if (packages == null || packages.Count == 0)

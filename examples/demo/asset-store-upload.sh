@@ -70,14 +70,20 @@ open -a "Unity Hub"
 if [ "$UPLOAD_ALL" = true ]; then
   echo "== 3. Upload All Packages (after login)"
   MENU="$UPLOAD_MENU"
+  REQUEST="upload-all"
   set -- -oneSignalUploadAll
 else
+  REQUEST="log-in"
   set --
 fi
 
+# An open editor picks up this file within a second (see AssetStoreUploaderAutomation.cs).
 if pgrep -if "Contents/MacOS/Unity .*-projectpath $PROJECT_PATH( |$)" >/dev/null; then
-  echo "Unity already has $PROJECT_PATH open. Run $MENU in that Editor."
+  mkdir -p "$PROJECT_PATH/Temp"
+  printf '%s\n' "$REQUEST" > "$PROJECT_PATH/Temp/OneSignalAssetStoreRequest"
   open "$UNITY_APP"
+  echo "Sent '$REQUEST' to the Unity editor that has $PROJECT_PATH open."
+  echo "Check the Console for [AssetStoreUploader] messages. If nothing happens, run $MENU."
   exit 0
 fi
 
