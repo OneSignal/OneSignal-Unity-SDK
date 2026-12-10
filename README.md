@@ -16,13 +16,6 @@
   - An Android 7 or newer device or emulator with "Google Play Store (Services)" installed
   - An iOS 15 or newer device (iPhone, iPad, or iPod Touch)
 
-### Push Notification Credentials
-You must generate the appropriate credentials for the platform(s) you are releasing on:
-
-- iOS - [Generate an iOS Push Certificate](https://documentation.onesignal.com/docs/generate-an-ios-push-certificate)
-- Android - [Generate a Google Firebase Server API Key](https://documentation.onesignal.com/docs/generate-a-google-server-api-key)
-- Amazon Fire - [Generate an Amazon API Key](https://documentation.onesignal.com/docs/generate-an-amazon-api-key)
-
 ## Installation
 > **Upgrading from 2.x.x to 3.x.x?**</br>
 > Please check out our [v2 to v3 migration guide](MIGRATION_GUIDE_v2_to_v3.md).
