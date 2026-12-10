@@ -5,113 +5,63 @@ description: Upload a OneSignal Unity SDK release (com.onesignal.unitysdk.core, 
 
 # Asset Store upload
 
-Uploads the three `com.onesignal.unitysdk.*` packages into the draft on the
-Asset Store listing (https://assetstore.unity.com/packages/sdk/onesignal-unity-sdk-1938177)
-with `com.unity.upm-publishing-tools`, which the demo project already includes.
-
-`examples/demo/asset-store-upload.sh` runs steps 1 to 3 for a person at a
-terminal. Keep this skill and that script in step-for-step sync: when a step
-changes here, change the script too, and the reverse.
+Gets the three `com.onesignal.unitysdk.*` packages into a draft of the Asset
+Store product (https://assetstore.unity.com/packages/sdk/onesignal-unity-sdk-1938177).
+`examples/demo/asset-store-upload.sh` does the Unity part; its header lists its
+steps and flags. Keep this skill and the script in sync.
 
 ## Before you start
 
-- The release PR (`chore: Release X.Y.Z`) is merged, and the checkout that Unity
-  opens is on that commit. Check that all three `package.json` files have the
-  release version.
-- Unity Hub is signed in to an account in the **OneSignal AS Publisher**
-  organization.
+- The release PR (`chore: Release X.Y.Z`) is merged and the checkout Unity will
+  open is on that commit. All three `package.json` files have the release version.
+- Unity Hub is signed in to an account in **OneSignal AS Publisher**.
 
-## 1. Create the draft in the Publisher Portal
+## 1. Create the draft
 
-The Uploader only uploads into drafts and can't create one. Use the browser
-tools (the T3 preview browser, or Claude in Chrome):
+The script only opens the portal for this step, so do it with the browser tools
+(T3 preview browser or Claude in Chrome):
 
-1. Open `https://cloud.unity.com/assetstore/publisher/products`.
-2. Check the session. If the page lands on `login.unity.com`, ask the user to
-   sign in in that tab and wait for the **Products** table to load. The account
-   menu at the top right should read **OneSignal AS Publisher**.
-3. If the **Draft** tab count is above 0, the draft already exists. Skip to
-   step 2.
-4. Click the **OneSignal Unity SDK** row (product page
-   `.../assetstore/publisher/products/1938177`).
-5. Click **Create Draft to Edit**. Don't click **Deprecate Product**.
-6. Confirm the badge under the title reads **Draft** and the header shows
-   **Delete Draft**, **Preview** and **Submit**.
-7. Read each package's version under **Upload and fill out your package
-   metadata**. Package versions uploaded earlier stay attached to new drafts,
-   even after a draft is deleted. If all three already show the release version,
-   skip the upload in step 3 and go to step 4.
+1. Open `https://cloud.unity.com/assetstore/publisher/products`. If it lands on
+   `login.unity.com`, ask the user to sign in in that tab. The account menu
+   should read **OneSignal AS Publisher**.
+2. If **Draft** is 0, open **OneSignal Unity SDK** and click **Create Draft to
+   Edit** (never **Deprecate Product**). The badge should then read **Draft**.
+3. Read each package's version on the draft. Uploaded versions stay attached
+   to new drafts, so if all three already show the release version, no upload
+   is needed.
 
-## 2. Open the Uploader, log in, refresh and expand the draft
+## 2. Run the script
 
-Run from the repo root of the checkout Unity should open. Step 1 is already
-done, so skip the script's draft step:
+From the repo root, pass `--draft-ready` because step 1 is done:
 
-```sh
-examples/demo/asset-store-upload.sh --draft-ready
-```
+| Upload needed? | Command |
+|---|---|
+| No | `examples/demo/asset-store-upload.sh --draft-ready` |
+| Yes | Ask the user first: uploading replaces the draft's package files. Then `examples/demo/asset-store-upload.sh --draft-ready --upload-all` |
 
-It opens Unity Hub, opens `examples/demo` in the editor version from
-`ProjectSettings/ProjectVersion.txt`, then runs
-`App.Editor.AssetStore.AssetStoreUploaderAutomation.OpenUploaderAndLogIn`. That
-opens **Tools > Asset Store > Uploader**, clicks **Login as <user>**, clicks
-**Refresh**, then expands the **OneSignal Unity SDK** draft. Login shows cached
-listings, so a new draft only appears after the refresh.
+If Unity already has the project open, the script prints the menu item to run
+under **OneSignal > Asset Store** instead. Ask the user to run it.
 
-If the project is already open, the script doesn't relaunch it. Ask the user to
-run **OneSignal > Asset Store > Open Uploader and Log In** in that editor.
-
-Confirm the result in the editor log:
-
-```sh
-grep '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -5
-```
-
-- `Expanded 'OneSignal Unity SDK'.`: continue.
-- `No 'OneSignal Unity SDK' draft.`: the draft is missing. Go back to step 1,
-  then rerun the menu item.
-- `Timed out ...`: usually Unity Hub isn't signed in ("Cloud login unavailable").
-  Ask the user to sign in to Hub, then rerun the menu item.
-- `... not found`: the publishing tools version changed. Read the tool's
-  `Editor/Uploader/Scripts/UI/Views/LoginView.cs` under
-  `examples/demo/Library/PackageCache/com.unity.upm-publishing-tools@*` and
-  update `AssetStoreUploaderAutomation.cs`.
-
-## 3. Upload All Packages
-
-Skip this if step 1 found all three packages already at the release version.
-
-Uploading signs the packages and replaces the files in the draft. Nothing is
-public until **Submit** in step 4, but ask the user before uploading. Then run:
-
-```sh
-examples/demo/asset-store-upload.sh --draft-ready --upload-all
-```
-
-This repeats step 2, then clicks **Upload All Packages** only if every package
-shows **Package found**, passes the tool's manifest checks (author, display name,
-description, Unity version) and all share one version. Check that version is the
-release version. If Unity already has the project open, ask the user to run
-**OneSignal > Asset Store > Open Uploader, Log In and Upload All** instead.
-
-Read the result from the editor log:
+## 3. Check the result
 
 ```sh
 grep -A4 '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -12
 ```
 
-- `Upload finished:` with each package `uploaded`: continue.
-- `Upload failed:`: the tool's own errors are in the log above that line.
-- `Not uploading; ...`: a package is missing, fails a manifest check or has a
-  different version. Fix it, then rerun.
+| Last message | Meaning |
+|---|---|
+| `Expanded 'OneSignal Unity SDK'.` | Logged in, draft shown. Done (no upload). |
+| `Upload finished:`, each package `uploaded` | Done. Check the version matches the release. |
+| `Upload failed:` | The Uploader's errors are just above. |
+| `Not uploading; ...` | A package is missing, fails a manifest check or has a different version. Fix and rerun. |
+| `No 'OneSignal Unity SDK' draft.` | Redo step 1, then rerun. |
+| `Timed out at stage LoggingIn.` | Unity Hub isn't signed in. Ask the user to sign in, then rerun. |
+| `... not found; the publishing tools version may have changed.` | Update `examples/demo/Assets/App/Editor/AssetStore/AssetStoreUploaderAutomation.cs` against the tool's source in `examples/demo/Library/PackageCache/com.unity.upm-publishing-tools@*`. |
 
-**Validate** in the Uploader runs the full guideline checks. It's optional.
-
-The Uploader keeps each signed package in
-`examples/demo/Temp/com-onesignal-unitysdk-<pkg>-<timestamp>.tar.gz` until Unity
-quits. Copy them out before the user closes Unity if you need to check them.
+After an upload, the signed packages are in
+`examples/demo/Temp/com-onesignal-unitysdk-*.tar.gz` until Unity quits.
 
 ## 4. Submit
 
-Ask the user to refresh the draft in the Publisher Portal, check each package
-shows the release version, add the release notes and submit.
+Ask the user to fill in each package's metadata and the release notes in the
+draft, then click **Submit**.

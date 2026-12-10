@@ -1,7 +1,7 @@
 #!/bin/sh
 # Prepare an Asset Store upload of the com.onesignal.unitysdk.* packages.
 #
-# Mirrors .claude/skills/asset-store-upload/SKILL.md step for step. Change both together.
+# Used by .claude/skills/asset-store-upload/SKILL.md. Change both together.
 #
 #   1. Create the draft in the Publisher Portal (opened in your browser; done by hand).
 #   2. Open the demo in Unity, log in to the Asset Store Uploader, refresh and expand the draft.
