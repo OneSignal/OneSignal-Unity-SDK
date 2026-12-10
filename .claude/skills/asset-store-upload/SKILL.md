@@ -64,39 +64,25 @@ After an upload, the signed packages are in
 
 ## 4. Fill out package metadata
 
-After the upload, back in the draft's **Package** tab, click **Refresh** next to
-"Upload and fill out your package metadata". Fetch the release notes once and
-reuse them for every package:
-
 ```sh
-examples/demo/asset-store-upload.sh --release-notes > "$TMPDIR/release-notes.md"
+examples/demo/asset-store-upload.sh --metadata-js > "$TMPDIR/asset-store-metadata.js"
 ```
 
-Then for each of `core`, `android` and `ios`:
+That fetches the GitHub release notes once and prints
+`examples/demo/asset-store-metadata.js` with them. On the draft's **Package**
+tab (click **Refresh** after an upload), run the file's contents as one browser
+evaluate call. For `core`, `android` and `ios` it opens **Fill out package
+metadata** and sets:
 
-1. Click **Fill out package metadata** (or **Edit your package metadata**).
-2. **Compatibility** (a new version starts with the previous version's
-   settings, so check every box rather than assuming):
-   - Render pipeline required: off.
-   - Supported Unity Version: check every 6000 minor (6000.0 and up) so
-     **6000.x** shows a full check, not `–`. Its "Select all" box is disabled
-     while the "(uploaded from)" minor is locked, so expand it and tick each
-     minor. Uncheck **2023.x**, **2022.x** and **2021.x**.
-   - Build targets:
+| Package | Unity versions | Targeting specific builds | Release notes |
+|---|---|---|---|
+| `core` | every 6000 minor; 2021–2023 off | off | GitHub release |
+| `android` | same | on, only **Android™** | same |
+| `ios` | same | on, only **iOS** | same |
 
-     | Package | Targeting specific builds | Checked |
-     |---|---|---|
-     | `core` | off | none |
-     | `android` | on | only **Android™** |
-     | `ios` | on | only **iOS** |
-
-     Android™ is below the first six targets; click **Show all target builds**
-     if it isn't listed. Leave Android TV™, tvOS and visionOS unchecked.
-3. **Release notes**: paste `$TMPDIR/release-notes.md`.
-   With browser tools, set the textarea's value and then type and delete a
-   character so the form registers the change.
-4. Close the panel. The draft saves on its own ("Saved ..." under the title),
-   and the button turns into **Edit your package metadata ✓**.
+It returns one line per package, then `All packages have metadata.` A thrown
+error names the step that failed. If the portal's layout changed, update the
+script with `preview_snapshot`, not by hand in the browser.
 
 ## 5. Submit
 

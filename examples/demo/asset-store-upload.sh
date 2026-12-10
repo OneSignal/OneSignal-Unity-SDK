@@ -14,13 +14,14 @@
 #
 # Usage:
 #   ./asset-store-upload.sh [--draft-ready] [--upload-all] [--no-wait]
-#   ./asset-store-upload.sh --release-notes
+#   ./asset-store-upload.sh --metadata-js
 #
 #   --draft-ready  Skip step 1 because the draft already exists.
 #   --upload-all   Upload the signed packages into the draft. Replaces the draft's package files.
 #   --no-wait      Exit once Unity has the request instead of waiting for the result.
-#   --release-notes  Print the GitHub release notes for the packages' version, for each
-#                    package's Release notes tab in the draft, then exit. Needs gh.
+#   --metadata-js  Print a browser script that fills out every package's metadata in the
+#                  draft (compatibility and release notes), then exit. Fetches the GitHub
+#                  release notes once with gh. See asset-store-metadata.js.
 #
 # Env:
 #   UNITY_PATH    Unity binary. Defaults to the Hub install matching ProjectVersion.txt.
@@ -43,13 +44,13 @@ STARTUP_GRACE_SECONDS=60
 DRAFT_READY=false
 UPLOAD_ALL=false
 WAIT=true
-RELEASE_NOTES=false
+METADATA_JS=false
 for arg in "$@"; do
   case "$arg" in
     --draft-ready) DRAFT_READY=true ;;
     --upload-all) UPLOAD_ALL=true ;;
     --no-wait) WAIT=false ;;
-    --release-notes) RELEASE_NOTES=true ;;
+    --metadata-js) METADATA_JS=true ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -63,11 +64,11 @@ else
 fi
 FAIL_PATTERN="$PREFIX \(Upload failed\|Not uploading\|No 'OneSignal Unity SDK' draft\|Timed out\|.*not found\)\|error CS[0-9]"
 
-if [ "$RELEASE_NOTES" = true ]; then
+if [ "$METADATA_JS" = true ]; then
   VERSION="$(sed -n 's/^ *"version": *"\(.*\)".*/\1/p' "$SCRIPT_DIR/../../com.onesignal.unitysdk.core/package.json" | head -1)"
-  # "Channels:" is for the GitHub release only.
-  gh release view "$VERSION" --repo OneSignal/OneSignal-Unity-SDK --json body -q .body |
-    tr -d '\r' | sed '/^Channels:/d' | sed '/./,$!d'
+  printf '(%s)(%s)\n' \
+    "$(grep -v '^//' "$SCRIPT_DIR/asset-store-metadata.js")" \
+    "$(gh release view "$VERSION" --repo OneSignal/OneSignal-Unity-SDK --json body)"
   exit
 fi
 
