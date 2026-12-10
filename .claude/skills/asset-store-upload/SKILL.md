@@ -9,6 +9,10 @@ Uploads the three `com.onesignal.unitysdk.*` packages into the draft on the
 Asset Store listing (https://assetstore.unity.com/packages/sdk/onesignal-unity-sdk-1938177)
 with `com.unity.upm-publishing-tools`, which the demo project already includes.
 
+`examples/demo/asset-store-upload.sh` runs steps 1 and 2 for a person at a
+terminal. Keep this skill and that script in step-for-step sync: when a step
+changes here, change the script too, and the reverse.
+
 ## Before you start
 
 - The release PR (`chore: Release X.Y.Z`) is merged, and the checkout that Unity
@@ -40,10 +44,11 @@ tools (the T3 preview browser, or Claude in Chrome):
 
 ## 2. Open the Uploader and log in
 
-Run from the repo root of the checkout Unity should open:
+Run from the repo root of the checkout Unity should open. Step 1 is already
+done, so skip the script's draft step:
 
 ```sh
-examples/demo/asset-store-upload.sh
+examples/demo/asset-store-upload.sh --draft-ready
 ```
 
 It opens Unity Hub, opens `examples/demo` in the editor version from

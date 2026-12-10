@@ -1,8 +1,15 @@
 #!/bin/sh
-# Open the demo in Unity and log in to the Asset Store Uploader with the Unity Hub account.
+# Prepare an Asset Store upload of the com.onesignal.unitysdk.* packages.
+#
+# Mirrors .claude/skills/asset-store-upload/SKILL.md step for step. Change both together.
+#
+#   1. Create the draft in the Publisher Portal (opened in your browser; done by hand).
+#   2. Open the demo in Unity and log in to the Asset Store Uploader.
 #
 # Usage:
-#   ./asset-store-upload.sh
+#   ./asset-store-upload.sh [--draft-ready]
+#
+#   --draft-ready  Skip step 1 because the draft already exists.
 #
 # Env:
 #   UNITY_PATH    Unity binary. Defaults to the Hub install matching ProjectVersion.txt.
@@ -11,8 +18,17 @@ set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_PATH="${PROJECT_PATH:-$SCRIPT_DIR}"
+PRODUCTS_URL="https://cloud.unity.com/assetstore/publisher/products"
 METHOD="App.Editor.AssetStore.AssetStoreUploaderAutomation.OpenUploaderAndLogIn"
 MENU="OneSignal > Asset Store > Open Uploader and Log In"
+
+DRAFT_READY=false
+for arg in "$@"; do
+  case "$arg" in
+    --draft-ready) DRAFT_READY=true ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
 
 EDITOR_VERSION="$(sed -n 's/^m_EditorVersion: //p' "$PROJECT_PATH/ProjectSettings/ProjectVersion.txt")"
 UNITY="${UNITY_PATH:-/Applications/Unity/Hub/Editor/$EDITOR_VERSION/Unity.app/Contents/MacOS/Unity}"
@@ -22,12 +38,33 @@ if [ ! -x "$UNITY" ]; then
 fi
 UNITY_APP="${UNITY%/Contents/MacOS/Unity}"
 
+echo "== 1. Create the draft in the Publisher Portal"
+if [ "$DRAFT_READY" = true ]; then
+  echo "Skipped (--draft-ready)."
+else
+  open "$PRODUCTS_URL"
+  cat <<EOF
+Opened $PRODUCTS_URL in your browser.
+  - Sign in if needed. The account menu should read "OneSignal AS Publisher".
+  - If the Draft tab count is above 0, the draft already exists.
+  - Otherwise open "OneSignal Unity SDK" and click "Create Draft to Edit" (not "Deprecate Product").
+  - Check each package's version. If all three already show the release version, you can skip the upload.
+EOF
+  if [ -t 0 ]; then
+    printf 'Press Enter once the draft exists...'
+    read -r _
+  else
+    echo "Not interactive; continuing. Rerun with --draft-ready once the draft exists." >&2
+  fi
+fi
+
+echo "== 2. Open the Uploader and log in"
 # The Uploader's "Login as <user>" button uses the Unity Hub session.
-echo "Opening Unity Hub..."
 open -a "Unity Hub"
 
 if pgrep -if "Contents/MacOS/Unity .*-projectpath $PROJECT_PATH( |$)" >/dev/null; then
   echo "Unity already has $PROJECT_PATH open. Run $MENU in that Editor."
+  echo "If the draft was just created, click Refresh at the bottom of the Uploader."
   open "$UNITY_APP"
   exit 0
 fi
