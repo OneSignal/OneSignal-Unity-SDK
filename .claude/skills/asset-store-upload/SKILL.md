@@ -42,7 +42,7 @@ tools (the T3 preview browser, or Claude in Chrome):
    even after a draft is deleted. If all three already show the release version,
    skip the upload in step 3 and go to step 4.
 
-## 2. Open the Uploader and log in
+## 2. Open the Uploader, log in and refresh
 
 Run from the repo root of the checkout Unity should open. Step 1 is already
 done, so skip the script's draft step:
@@ -54,7 +54,9 @@ examples/demo/asset-store-upload.sh --draft-ready
 It opens Unity Hub, opens `examples/demo` in the editor version from
 `ProjectSettings/ProjectVersion.txt`, then runs
 `App.Editor.AssetStore.AssetStoreUploaderAutomation.OpenUploaderAndLogIn`. That
-opens **Tools > Asset Store > Uploader** and clicks **Login as <user>**.
+opens **Tools > Asset Store > Uploader**, clicks **Login as <user>**, then clicks
+**Refresh**. Login shows cached listings, so a new draft only appears after the
+refresh.
 
 If the project is already open, the script doesn't relaunch it. Ask the user to
 run **OneSignal > Asset Store > Open Uploader and Log In** in that editor.
@@ -65,8 +67,9 @@ Confirm the result in the editor log:
 grep '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -5
 ```
 
-- `Logged in.`: continue. If the draft was just created, click **Refresh** at
-  the bottom of the Uploader so it appears under **Draft**.
+- `Listings refreshed: Draft (1), ...`: continue.
+- `Listings refreshed:` without a `Draft` group: the draft is missing. Go back to
+  step 1, then rerun the menu item.
 - `Timed out ...`: usually Unity Hub isn't signed in ("Cloud login unavailable").
   Ask the user to sign in to Hub, then rerun the menu item.
 - `... not found`: the publishing tools version changed. Read the tool's

@@ -58,13 +58,12 @@ EOF
   fi
 fi
 
-echo "== 2. Open the Uploader and log in"
+echo "== 2. Open the Uploader, log in and refresh"
 # The Uploader's "Login as <user>" button uses the Unity Hub session.
 open -a "Unity Hub"
 
 if pgrep -if "Contents/MacOS/Unity .*-projectpath $PROJECT_PATH( |$)" >/dev/null; then
   echo "Unity already has $PROJECT_PATH open. Run $MENU in that Editor."
-  echo "If the draft was just created, click Refresh at the bottom of the Uploader."
   open "$UNITY_APP"
   exit 0
 fi
@@ -75,5 +74,5 @@ open -n "$UNITY_APP" --args \
   -useHub -hubIPC -cloudEnvironment production \
   -executeMethod "$METHOD"
 
-echo "Unity opens the Asset Store Uploader and logs in once the project loads."
+echo "Unity opens the Asset Store Uploader, logs in and refreshes the listings once the project loads."
 echo "Check the Console for [AssetStoreUploader] messages. To retry, run $MENU."
