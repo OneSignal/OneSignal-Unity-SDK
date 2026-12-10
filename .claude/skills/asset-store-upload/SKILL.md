@@ -70,9 +70,9 @@ and `ios`:
 
 1. Click **Fill out package metadata** (or **Edit your package metadata**).
 2. **Compatibility**: under Supported Unity Version, check only **6000.x**.
-   Leave Render pipeline required off. Turn on Targeting specific builds and
-   check only: `core` **iOS** and **Android™**, `android` **Android™**, `ios`
-   **iOS**.
+   Leave Render pipeline required off. Build targets match 6.0.0: `core`
+   leaves Targeting specific builds off; `android` turns it on with only
+   **Android™**; `ios` turns it on with only **iOS**.
 3. **Release notes**: paste the output of
    `examples/demo/asset-store-upload.sh --release-notes`.
 4. Close the panel. The button should turn into **Edit your package metadata ✓**.
