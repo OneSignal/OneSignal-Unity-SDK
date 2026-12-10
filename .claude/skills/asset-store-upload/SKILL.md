@@ -69,10 +69,21 @@ After the upload, back in the draft's **Package** tab, click **Refresh** next to
 and `ios`:
 
 1. Click **Fill out package metadata** (or **Edit your package metadata**).
-2. **Compatibility**: under Supported Unity Version, check only **6000.x**.
-   Leave Render pipeline required off. Build targets match 6.0.0: `core`
-   leaves Targeting specific builds off; `android` turns it on with only
-   **Android™**; `ios` turns it on with only **iOS**.
+2. **Compatibility** (a new version starts with the previous version's
+   settings, so check every box rather than assuming):
+   - Render pipeline required: off.
+   - Supported Unity Version: click **6000.x** until it shows a full check
+     (not `–`), and uncheck **2023.x**, **2022.x** and **2021.x**.
+   - Build targets:
+
+     | Package | Targeting specific builds | Checked |
+     |---|---|---|
+     | `core` | off | none |
+     | `android` | on | only **Android™** |
+     | `ios` | on | only **iOS** |
+
+     Android™ is below the first six targets; click **Show all target builds**
+     if it isn't listed. Leave Android TV™, tvOS and visionOS unchecked.
 3. **Release notes**: paste the output of
    `examples/demo/asset-store-upload.sh --release-notes`.
 4. Close the panel. The button should turn into **Edit your package metadata ✓**.
