@@ -1,0 +1,70 @@
+---
+name: asset-store-upload
+description: Upload a OneSignal Unity SDK release (com.onesignal.unitysdk.core, .android, .ios) to the Unity Asset Store with the Asset Store Publishing Tools in the demo project. Use when asked to "upload to the Asset Store", "publish the UPM packages", "open the Asset Store uploader", or to run the Asset Store part of a release.
+---
+
+# Asset Store upload
+
+Uploads the three `com.onesignal.unitysdk.*` packages into the draft on the
+Asset Store listing (https://assetstore.unity.com/packages/sdk/onesignal-unity-sdk-1938177)
+with `com.unity.upm-publishing-tools`, which the demo project already includes.
+
+## Before you start
+
+- The release PR (`chore: Release X.Y.Z`) is merged, and the checkout that Unity
+  opens is on that commit. Check that all three `package.json` files have the
+  release version.
+- A draft for the release exists in the Publisher Portal. The Uploader only
+  uploads into drafts. Ask the user to create it if it's missing.
+- Unity Hub is signed in to an account in the **OneSignal AS Publisher**
+  organization.
+
+## 1. Open the Uploader and log in
+
+Run from the repo root of the checkout Unity should open:
+
+```sh
+examples/demo/asset-store-upload.sh
+```
+
+It opens Unity Hub, opens `examples/demo` in the editor version from
+`ProjectSettings/ProjectVersion.txt`, then runs
+`App.Editor.AssetStore.AssetStoreUploaderAutomation.OpenUploaderAndLogIn`. That
+opens **Tools > Asset Store > Uploader** and clicks **Login as <user>**.
+
+If the project is already open, the script doesn't relaunch it. Ask the user to
+run **OneSignal > Asset Store > Open Uploader and Log In** in that editor.
+
+Confirm the result in the editor log:
+
+```sh
+grep '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -5
+```
+
+- `Logged in.`: continue.
+- `Timed out ...`: usually Unity Hub isn't signed in ("Cloud login unavailable").
+  Ask the user to sign in to Hub, then rerun the menu item.
+- `... not found`: the publishing tools version changed. Read the tool's
+  `Editor/Uploader/Scripts/UI/Views/LoginView.cs` under
+  `examples/demo/Library/PackageCache/com.unity.upm-publishing-tools@*` and
+  update `AssetStoreUploaderAutomation.cs`.
+
+## 2. Upload (manual for now)
+
+Ask the user to:
+
+1. Check that the publisher at the bottom of the Uploader shows the
+   OneSignal AS Publisher organization in its tooltip.
+2. Open **UPM Packages > Draft > OneSignal Unity SDK** and confirm all three
+   packages show **Package found** at the release version.
+3. Click **Validate** on each package and fix severe issues.
+4. Click **Upload All Packages**.
+
+The Uploader keeps each signed package in
+`examples/demo/Temp/com-onesignal-unitysdk-<pkg>-<timestamp>.tar.gz` until Unity
+quits. Copy them out before the user closes Unity if you need to check them.
+
+## 3. Submit
+
+Ask the user to refresh the draft in the Publisher Portal, check each package
+shows the release version, add the release notes and submit.
