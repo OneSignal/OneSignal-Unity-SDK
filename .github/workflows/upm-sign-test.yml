@@ -20,25 +20,27 @@ jobs:
           curl -fsSL https://cdn.packages.unity.com/upm-cli/install.sh | bash -s -- v10.0.1
           echo "$HOME/.upm/bin" >> "$GITHUB_PATH"
 
-      - name: Sign Core
+      - name: Sign packages
         env:
           UPM_SERVICE_ACCOUNT_KEY_ID: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_ID }}
           UPM_SERVICE_ACCOUNT_KEY_SECRET: ${{ secrets.UPM_SERVICE_ACCOUNT_KEY_SECRET }}
           UNITY_ORGANIZATION_ID: ${{ secrets.UNITY_ORGANIZATION_ID }}
         run: |
           upm --version
-          upm pack com.onesignal.unitysdk.core --organization-id "$UNITY_ORGANIZATION_ID" --destination dist
+          for pkg in core android ios; do
+            upm pack "com.onesignal.unitysdk.$pkg" --organization-id "$UNITY_ORGANIZATION_ID" --destination dist
+          done
 
       - name: Verify signature
         run: |
           ls -l dist
-          tarball=$(ls dist/*.tgz)
-          tar -tzf "$tarball" | tee contents.txt
-          grep -q '\.attestation\.p7m$' contents.txt
-          tar -xzOf "$tarball" package/package.json | jq '{name, version}'
+          for tarball in dist/*.tgz; do
+            tar -tzf "$tarball" | grep -qx 'package/\.attestation\.p7m'
+            tar -xzOf "$tarball" package/package.json | jq -c '{name, version, dependencies}'
+          done
 
       - name: Upload signed package
         uses: actions/upload-artifact@v7
         with:
-          name: signed-core
+          name: signed-packages
           path: dist/*.tgz
