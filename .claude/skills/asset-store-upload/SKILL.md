@@ -14,14 +14,27 @@ with `com.unity.upm-publishing-tools`, which the demo project already includes.
 - The release PR (`chore: Release X.Y.Z`) is merged, and the checkout that Unity
   opens is on that commit. Check that all three `package.json` files have the
   release version.
-- A draft for the release exists in the Publisher Portal. The Uploader only
-  uploads into drafts and has no way to create one. If it's missing, run
-  `open https://cloud.unity.com/assetstore/publisher/products/1938177` and ask
-  the user to create the draft there, then click **Refresh** in the Uploader.
 - Unity Hub is signed in to an account in the **OneSignal AS Publisher**
   organization.
 
-## 1. Open the Uploader and log in
+## 1. Create the draft in the Publisher Portal
+
+The Uploader only uploads into drafts and can't create one. Use the browser
+tools (the T3 preview browser, or Claude in Chrome):
+
+1. Open `https://cloud.unity.com/assetstore/publisher/products`.
+2. Check the session. If the page lands on `login.unity.com`, ask the user to
+   sign in in that tab and wait for the **Products** table to load. The account
+   menu at the top right should read **OneSignal AS Publisher**.
+3. If the **Draft** tab count is above 0, the draft already exists. Skip to
+   step 2.
+4. Click the **OneSignal Unity SDK** row (product page
+   `.../assetstore/publisher/products/1938177`).
+5. Click **Create Draft to Edit**. Don't click **Deprecate Product**.
+6. Confirm the status badge under the title changes from **Published** to a
+   draft.
+
+## 2. Open the Uploader and log in
 
 Run from the repo root of the checkout Unity should open:
 
@@ -43,7 +56,8 @@ Confirm the result in the editor log:
 grep '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -5
 ```
 
-- `Logged in.`: continue.
+- `Logged in.`: continue. If the draft was just created, click **Refresh** at
+  the bottom of the Uploader so it appears under **Draft**.
 - `Timed out ...`: usually Unity Hub isn't signed in ("Cloud login unavailable").
   Ask the user to sign in to Hub, then rerun the menu item.
 - `... not found`: the publishing tools version changed. Read the tool's
@@ -51,7 +65,7 @@ grep '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -5
   `examples/demo/Library/PackageCache/com.unity.upm-publishing-tools@*` and
   update `AssetStoreUploaderAutomation.cs`.
 
-## 2. Upload (manual for now)
+## 3. Upload (manual for now)
 
 Ask the user to:
 
@@ -66,7 +80,7 @@ The Uploader keeps each signed package in
 `examples/demo/Temp/com-onesignal-unitysdk-<pkg>-<timestamp>.tar.gz` until Unity
 quits. Copy them out before the user closes Unity if you need to check them.
 
-## 3. Submit
+## 4. Submit
 
 Ask the user to refresh the draft in the Publisher Portal, check each package
 shows the release version, add the release notes and submit.
