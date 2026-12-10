@@ -11,7 +11,8 @@ Projects on Unity 2022.3 can stay on 6.0.x. Package Manager doesn't offer 6.1.0 
 
 1. Replace the OneSignal packages. Version 6 uses new package names, so Package Manager doesn't offer 6.x as an update to the v5 packages.
    - Remove `com.onesignal.unity.core`, `com.onesignal.unity.android` and `com.onesignal.unity.ios`.
-   - Add `com.onesignal.unitysdk.core`, `com.onesignal.unitysdk.android` and `com.onesignal.unitysdk.ios`.
+   - Add `com.onesignal.unitysdk.core`, `com.onesignal.unitysdk.android` and `com.onesignal.unitysdk.ios` from the [Unity Asset Store](https://assetstore.unity.com/packages/sdk/onesignal-unity-sdk-1938177).
+   - Remove the `com.onesignal` scope from the `https://registry.npmjs.org` scoped registry in `Packages/manifest.json`, or the whole registry if nothing else uses it. Version 6 isn't published to npm.
 
    Both sets define the same assemblies, so keeping them installed together causes compile errors.
 2. If your project still contains Google's legacy EDM4U under `Assets/ExternalDependencyManager`, select **Use Unity's External Dependency Manager** when prompted.

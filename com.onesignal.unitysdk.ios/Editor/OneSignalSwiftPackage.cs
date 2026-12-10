@@ -37,7 +37,7 @@ namespace OneSignalSDK.iOS
     public static class OneSignalSwiftPackage
     {
         public const string RepositoryUrl = "https://github.com/OneSignal/OneSignal-XCFramework";
-        public const string Version = "5.8.1";
+        public const string Version = "5.9.0";
 
         /// <summary>
         /// Links a OneSignal package product, such as <c>OneSignalFramework</c> or

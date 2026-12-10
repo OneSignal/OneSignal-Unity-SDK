@@ -16,7 +16,7 @@
     "versionDefines": [
         {
             "name": "com.onesignal.unitysdk.core",
-            "expression": "6.0.0",
+            "expression": "6.1.0",
             "define": "ONE_SIGNAL_INSTALLED"
         }
     ],
