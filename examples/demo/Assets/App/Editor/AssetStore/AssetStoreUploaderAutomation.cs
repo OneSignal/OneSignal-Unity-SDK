@@ -44,7 +44,7 @@ namespace App.Editor.AssetStore
         private const double LoginReadySeconds = 2;
 
         // Gives the expanded draft time to load its packages and run the tool's manifest checks before uploading.
-        private const double AfterExpandSeconds = 10;
+        private const double AfterExpandSeconds = 5;
 
         private enum Stage
         {
