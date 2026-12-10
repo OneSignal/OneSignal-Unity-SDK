@@ -62,7 +62,19 @@ shows). The last message tells you why:
 After an upload, the signed packages are in
 `examples/demo/Temp/com-onesignal-unitysdk-*.tar.gz` until Unity quits.
 
-## 4. Submit
+## 4. Fill out package metadata
 
-Ask the user to fill in each package's metadata and the release notes in the
-draft, then click **Submit**.
+After the upload, back in the draft's **Package** tab, click **Refresh** next to
+"Upload and fill out your package metadata". Then for each of `core`, `android`
+and `ios`:
+
+1. Click **Fill out package metadata** (or **Edit your package metadata**).
+2. **Compatibility**: under Supported Unity Version, check only **6000.x**.
+   Leave Render pipeline required and Targeting specific builds off.
+3. **Release notes**: paste the output of
+   `examples/demo/asset-store-upload.sh --release-notes`.
+4. Close the panel. The button should turn into **Edit your package metadata ✓**.
+
+## 5. Submit
+
+Ask the user to check the draft, then click **Submit**.

@@ -14,10 +14,13 @@
 #
 # Usage:
 #   ./asset-store-upload.sh [--draft-ready] [--upload-all] [--no-wait]
+#   ./asset-store-upload.sh --release-notes
 #
 #   --draft-ready  Skip step 1 because the draft already exists.
 #   --upload-all   Upload the signed packages into the draft. Replaces the draft's package files.
 #   --no-wait      Exit once Unity has the request instead of waiting for the result.
+#   --release-notes  Print the GitHub release notes for the packages' version, for each
+#                    package's Release notes tab in the draft, then exit. Needs gh.
 #
 # Env:
 #   UNITY_PATH    Unity binary. Defaults to the Hub install matching ProjectVersion.txt.
@@ -40,11 +43,13 @@ STARTUP_GRACE_SECONDS=60
 DRAFT_READY=false
 UPLOAD_ALL=false
 WAIT=true
+RELEASE_NOTES=false
 for arg in "$@"; do
   case "$arg" in
     --draft-ready) DRAFT_READY=true ;;
     --upload-all) UPLOAD_ALL=true ;;
     --no-wait) WAIT=false ;;
+    --release-notes) RELEASE_NOTES=true ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -57,6 +62,14 @@ else
   DONE_PATTERN="$PREFIX Expanded 'OneSignal Unity SDK'\.$"
 fi
 FAIL_PATTERN="$PREFIX \(Upload failed\|Not uploading\|No 'OneSignal Unity SDK' draft\|Timed out\|.*not found\)\|error CS[0-9]"
+
+if [ "$RELEASE_NOTES" = true ]; then
+  VERSION="$(sed -n 's/^ *"version": *"\(.*\)".*/\1/p' "$SCRIPT_DIR/../../com.onesignal.unitysdk.core/package.json" | head -1)"
+  # "Channels:" is for the GitHub release only.
+  gh release view "$VERSION" --repo OneSignal/OneSignal-Unity-SDK --json body -q .body |
+    sed '/^Channels:/d' | sed '/./,$!d'
+  exit
+fi
 
 EDITOR_VERSION="$(sed -n 's/^m_EditorVersion: //p' "$PROJECT_PATH/ProjectSettings/ProjectVersion.txt")"
 UNITY="${UNITY_PATH:-/Applications/Unity/Hub/Editor/$EDITOR_VERSION/Unity.app/Contents/MacOS/Unity}"
