@@ -15,7 +15,9 @@ with `com.unity.upm-publishing-tools`, which the demo project already includes.
   opens is on that commit. Check that all three `package.json` files have the
   release version.
 - A draft for the release exists in the Publisher Portal. The Uploader only
-  uploads into drafts. Ask the user to create it if it's missing.
+  uploads into drafts and has no way to create one. If it's missing, run
+  `open https://cloud.unity.com/assetstore/publisher/products/1938177` and ask
+  the user to create the draft there, then click **Refresh** in the Uploader.
 - Unity Hub is signed in to an account in the **OneSignal AS Publisher**
   organization.
 
