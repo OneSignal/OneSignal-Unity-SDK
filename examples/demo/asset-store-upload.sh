@@ -62,7 +62,8 @@ else
   WAIT_TIMEOUT="${WAIT_TIMEOUT:-600}"
   DONE_PATTERN="$PREFIX Expanded 'OneSignal Unity SDK'\.$"
 fi
-FAIL_PATTERN="$PREFIX \(Upload failed\|Not uploading\|No 'OneSignal Unity SDK' draft\|Timed out\|.*not found\)\|error CS[0-9]"
+# Extended regexes: macOS grep doesn't support \| in basic ones.
+FAIL_PATTERN="$PREFIX (Upload failed|Not uploading|No 'OneSignal Unity SDK' draft|Timed out|.*not found)|error CS[0-9]"
 
 if [ "$METADATA_JS" = true ]; then
   VERSION="$(sed -n 's/^ *"version": *"\(.*\)".*/\1/p' "$SCRIPT_DIR/../../com.onesignal.unitysdk.core/package.json" | head -1)"
@@ -96,8 +97,8 @@ log_size() {
 new_messages() {
   [ -f "$LOG" ] || return 0
   tail -c +"$((LOG_START + 1))" "$LOG" |
-    grep -A4 "$PREFIX\|error CS[0-9]" |
-    grep -v '^UnityEngine\.\|^UnityEditor\.\|^App\.Editor\.\|^(Filename\|^--$\|^$' || true
+    grep -E -A4 "$PREFIX|error CS[0-9]" |
+    grep -Ev '^(UnityEngine\.|UnityEditor\.|App\.Editor\.|\(Filename|--$|$)' || true
 }
 
 wait_for_result() {
@@ -111,11 +112,11 @@ wait_for_result() {
     fi
 
     messages="$(new_messages)"
-    if printf '%s\n' "$messages" | grep -q "$FAIL_PATTERN"; then
+    if printf '%s\n' "$messages" | grep -Eq "$FAIL_PATTERN"; then
       printf '%s\n' "$messages"
       return 1
     fi
-    if printf '%s\n' "$messages" | grep -q "$DONE_PATTERN"; then
+    if printf '%s\n' "$messages" | grep -Eq "$DONE_PATTERN"; then
       # Upload results follow on the next lines; give the log a moment to flush them.
       sleep 1
       new_messages

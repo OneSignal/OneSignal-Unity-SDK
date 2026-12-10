@@ -70,8 +70,11 @@ examples/demo/asset-store-upload.sh --metadata-js > "$TMPDIR/asset-store-metadat
 
 That fetches the GitHub release notes once and prints
 `examples/demo/asset-store-metadata.js` with them. On the draft's **Package**
-tab (click **Refresh** after an upload), run the file's contents as one browser
-evaluate call. For `core`, `android` and `ios` it opens **Fill out package
+tab (reload it after an upload), run the file's contents with one browser
+evaluate call. It returns `Started.` at once, because it takes longer than an
+evaluate call is allowed. Then poll
+`window.assetStoreMetadata` (wait up to ~10s per call) until its `status` is
+`done` or `failed`. For `core`, `android` and `ios` it opens **Fill out package
 metadata** and sets:
 
 | Package | Unity versions | Targeting specific builds | Release notes |
@@ -80,8 +83,8 @@ metadata** and sets:
 | `android` | same | on, only **Android™** | same |
 | `ios` | same | on, only **iOS** | same |
 
-It returns one line per package, then `All packages have metadata.` A thrown
-error names the step that failed. If the portal's layout changed, update the
+`result` has one line per package, then `All packages have metadata.` On
+`failed`, it names the step that failed. If the portal's layout changed, update the
 script with `preview_snapshot`, not by hand in the browser.
 
 ## 5. Submit
