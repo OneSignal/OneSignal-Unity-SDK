@@ -6,22 +6,6 @@
 
 <p align="center">Push notifications, in-app messages, and Live Activities for Unity apps.</p>
 
-#### Table of Contents
-- [Requirements](#requirements)
-- [Push Notification Credentials](#push-notification-credentials)
-- [Installation](#installation)
-    - [Unity Asset Store](#installation)
-    - [Unity Package Manager](#installation)
-- [Platform Configuration](#platform-configuration)
-    - [iOS](#ios)
-    - [Android](#android)
-- [Usage](#usage)
-    - [Initialization](#initialization)
-- [API](#api)
-- [Change Log](#change-log)
-- [Support](#support)
-
-## Requirements
 - A [OneSignal Account](https://app.onesignal.com/signup) if you do not already have one
 - Your OneSignal App ID which you can find under **Settings > Keys & IDs**
 - Unity 6 (6000.0.23f1) or newer. Unity 2022.3 projects can use 6.0.x.
