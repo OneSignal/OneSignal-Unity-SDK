@@ -1,3 +1,6 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
@@ -9,6 +12,7 @@ namespace App.Editor.AssetStore
     /// <summary>
     /// Opens the Asset Store Uploader from com.unity.upm-publishing-tools, logs in with the Unity Hub account,
     /// refreshes the listings and expands the product draft.
+    /// With -oneSignalUploadAll (or the Upload All menu item) it then clicks Upload All Packages.
     /// The tool's types are internal, so they are reached by name and reflection.
     /// </summary>
     public static class AssetStoreUploaderAutomation
@@ -25,7 +29,10 @@ namespace App.Editor.AssetStore
         private const string ListingGroupLabelClass = "package-group-label";
         private const string ListingElementType = "ListingElement";
         private const string ProductName = "OneSignal Unity SDK";
+        private const string WorkflowElementType = "UpmWorkflowElement";
+        private const string UploadAllArgument = "-oneSignalUploadAll";
         private const double TimeoutSeconds = 180;
+        private const double UploadTimeoutSeconds = 900;
 
         // The login view is briefly enabled before the tool starts restoring a saved session.
         private const double LoginReadySeconds = 2;
@@ -36,15 +43,30 @@ namespace App.Editor.AssetStore
             WaitingToRefresh,
             Refreshing,
             Expanding,
+            CheckingPackages,
+            Uploading,
         }
 
         private static double _deadline;
         private static double _loginReadySince = -1;
         private static bool _loginRequested;
         private static Stage _stage;
+        private static bool _uploadAll;
+        private static List<VisualElement> _uploadingPackages;
 
         [MenuItem("OneSignal/Asset Store/Open Uploader and Log In")]
         public static void OpenUploaderAndLogIn()
+        {
+            Start(Environment.GetCommandLineArgs().Contains(UploadAllArgument));
+        }
+
+        [MenuItem("OneSignal/Asset Store/Open Uploader, Log In and Upload All")]
+        public static void OpenUploaderAndUploadAll()
+        {
+            Start(uploadAll: true);
+        }
+
+        private static void Start(bool uploadAll)
         {
             if (!EditorApplication.ExecuteMenuItem(UploaderMenuPath))
             {
@@ -56,6 +78,8 @@ namespace App.Editor.AssetStore
             _loginReadySince = -1;
             _loginRequested = false;
             _stage = Stage.LoggingIn;
+            _uploadAll = uploadAll;
+            _uploadingPackages = null;
             EditorApplication.update -= Poll;
             EditorApplication.update += Poll;
         }
@@ -64,7 +88,7 @@ namespace App.Editor.AssetStore
         {
             if (EditorApplication.timeSinceStartup > _deadline)
             {
-                Finish($"Timed out after {TimeoutSeconds}s at stage {_stage}.", isError: true);
+                Finish($"Timed out at stage {_stage}.", isError: true);
                 return;
             }
 
@@ -84,6 +108,12 @@ namespace App.Editor.AssetStore
                     break;
                 case Stage.Refreshing:
                     PollRefreshDone(root);
+                    break;
+                case Stage.CheckingPackages:
+                    PollCheckPackages(root);
+                    break;
+                case Stage.Uploading:
+                    PollUploadDone();
                     break;
                 case Stage.Expanding:
                     PollExpand(root);
@@ -164,7 +194,65 @@ namespace App.Editor.AssetStore
             if (!(GetField(draft, "_isSelected") is true) && !Invoke(draft, "Toggle"))
                 return;
 
-            Finish($"Expanded '{ProductName}'.", isError: false);
+            if (!_uploadAll)
+            {
+                Finish($"Expanded '{ProductName}'.", isError: false);
+                return;
+            }
+
+            Debug.Log($"{LogPrefix} Expanded '{ProductName}'.");
+            _stage = Stage.CheckingPackages;
+        }
+
+        // Upload All skips packages that are missing or fail the tool's manifest checks, so require every package to be ready.
+        private static void PollCheckPackages(VisualElement root)
+        {
+            var workflowElement = FindByTypeName(root, WorkflowElementType);
+            var packages = workflowElement == null ? null : GetField(workflowElement, "_packageElements") as IDictionary;
+            if (packages == null || packages.Count == 0)
+                return;
+
+            var elements = packages.Values.Cast<VisualElement>().ToList();
+            var names = elements.Select(e => ((Label)GetField(e, "_packageNameVersionLabel")).text).ToList();
+            if (names.Any(n => !n.Contains("@")))
+                return;
+
+            var ready = (IList)GetField(workflowElement, "_packagesReadyForUpload");
+            if (ready.Count != packages.Count)
+            {
+                var states = elements.Select(e => $"{((Label)GetField(e, "_packageNameVersionLabel")).text}: {((Label)GetField(e, "_packageRowLabel")).text}");
+                Finish($"Not uploading; not every package is ready:\n{string.Join("\n", states)}", isError: true);
+                return;
+            }
+
+            var versions = names.Select(n => n.Substring(n.IndexOf('@') + 1)).Distinct().ToList();
+            if (versions.Count != 1)
+            {
+                Finish($"Not uploading; package versions differ: {string.Join(", ", names)}.", isError: true);
+                return;
+            }
+
+            if (!Invoke(workflowElement, "UploadAllPackages"))
+                return;
+
+            Debug.Log($"{LogPrefix} Clicked 'Upload All Packages' for {string.Join(", ", names)}.");
+            _uploadingPackages = elements;
+            _deadline = EditorApplication.timeSinceStartup + UploadTimeoutSeconds;
+            _stage = Stage.Uploading;
+        }
+
+        private static void PollUploadDone()
+        {
+            var finished = _uploadingPackages.All(e => ((Button)GetField(e, "_cancelUploadButton")).text == "Done");
+            if (!finished)
+                return;
+
+            var results = _uploadingPackages.Select(e => (
+                Name: ((Label)GetField(e, "_packageNameVersionLabel")).text,
+                Success: ((VisualElement)GetField(e, "_uploadSuccessRowContainer")).resolvedStyle.display == DisplayStyle.Flex)).ToList();
+            var failed = results.Any(r => !r.Success);
+            var lines = results.Select(r => $"{r.Name}: {(r.Success ? "uploaded" : "failed (see errors above)")}");
+            Finish($"Upload {(failed ? "failed" : "finished")}:\n{string.Join("\n", lines)}", isError: failed);
         }
 
         private static bool IsProductDraft(VisualElement element)

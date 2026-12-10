@@ -5,11 +5,13 @@
 #
 #   1. Create the draft in the Publisher Portal (opened in your browser; done by hand).
 #   2. Open the demo in Unity, log in to the Asset Store Uploader, refresh and expand the draft.
+#   3. With --upload-all, click Upload All Packages once every package is ready.
 #
 # Usage:
-#   ./asset-store-upload.sh [--draft-ready]
+#   ./asset-store-upload.sh [--draft-ready] [--upload-all]
 #
 #   --draft-ready  Skip step 1 because the draft already exists.
+#   --upload-all   Upload the signed packages into the draft. Replaces the draft's package files.
 #
 # Env:
 #   UNITY_PATH    Unity binary. Defaults to the Hub install matching ProjectVersion.txt.
@@ -21,11 +23,14 @@ PROJECT_PATH="${PROJECT_PATH:-$SCRIPT_DIR}"
 PRODUCTS_URL="https://cloud.unity.com/assetstore/publisher/products"
 METHOD="App.Editor.AssetStore.AssetStoreUploaderAutomation.OpenUploaderAndLogIn"
 MENU="OneSignal > Asset Store > Open Uploader and Log In"
+UPLOAD_MENU="OneSignal > Asset Store > Open Uploader, Log In and Upload All"
 
 DRAFT_READY=false
+UPLOAD_ALL=false
 for arg in "$@"; do
   case "$arg" in
     --draft-ready) DRAFT_READY=true ;;
+    --upload-all) UPLOAD_ALL=true ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -62,6 +67,14 @@ echo "== 2. Open the Uploader, log in, refresh and expand the draft"
 # The Uploader's "Login as <user>" button uses the Unity Hub session.
 open -a "Unity Hub"
 
+if [ "$UPLOAD_ALL" = true ]; then
+  echo "== 3. Upload All Packages (after login)"
+  MENU="$UPLOAD_MENU"
+  set -- -oneSignalUploadAll
+else
+  set --
+fi
+
 if pgrep -if "Contents/MacOS/Unity .*-projectpath $PROJECT_PATH( |$)" >/dev/null; then
   echo "Unity already has $PROJECT_PATH open. Run $MENU in that Editor."
   open "$UNITY_APP"
@@ -72,7 +85,11 @@ echo "Opening $PROJECT_PATH in Unity $EDITOR_VERSION..."
 open -n "$UNITY_APP" --args \
   -projectPath "$PROJECT_PATH" \
   -useHub -hubIPC -cloudEnvironment production \
-  -executeMethod "$METHOD"
+  -executeMethod "$METHOD" "$@"
 
-echo "Unity opens the Asset Store Uploader, logs in, refreshes and expands the draft once the project loads."
+if [ "$UPLOAD_ALL" = true ]; then
+  echo "Unity opens the Asset Store Uploader, logs in, refreshes, expands the draft and uploads all packages once the project loads."
+else
+  echo "Unity opens the Asset Store Uploader, logs in, refreshes and expands the draft once the project loads."
+fi
 echo "Check the Console for [AssetStoreUploader] messages. To retry, run $MENU."

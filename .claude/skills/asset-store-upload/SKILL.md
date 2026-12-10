@@ -9,7 +9,7 @@ Uploads the three `com.onesignal.unitysdk.*` packages into the draft on the
 Asset Store listing (https://assetstore.unity.com/packages/sdk/onesignal-unity-sdk-1938177)
 with `com.unity.upm-publishing-tools`, which the demo project already includes.
 
-`examples/demo/asset-store-upload.sh` runs steps 1 and 2 for a person at a
+`examples/demo/asset-store-upload.sh` runs steps 1 to 3 for a person at a
 terminal. Keep this skill and that script in step-for-step sync: when a step
 changes here, change the script too, and the reverse.
 
@@ -77,18 +77,35 @@ grep '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -5
   `examples/demo/Library/PackageCache/com.unity.upm-publishing-tools@*` and
   update `AssetStoreUploaderAutomation.cs`.
 
-## 3. Upload (manual for now)
+## 3. Upload All Packages
 
-Ask the user to:
+Skip this if step 1 found all three packages already at the release version.
 
-1. Check that the publisher at the bottom of the Uploader shows the
-   OneSignal AS Publisher organization in its tooltip.
-2. Open **UPM Packages > Draft > OneSignal Unity SDK** and confirm all three
-   packages show **Package found** at the release version.
-3. Click **Upload All Packages**. Upload first checks the manifest fields that
-   cause rejections (author, display name, description, Unity version) and
-   warns before uploading. **Validate** runs the full guideline checks and is
-   optional.
+Uploading signs the packages and replaces the files in the draft. Nothing is
+public until **Submit** in step 4, but ask the user before uploading. Then run:
+
+```sh
+examples/demo/asset-store-upload.sh --draft-ready --upload-all
+```
+
+This repeats step 2, then clicks **Upload All Packages** only if every package
+shows **Package found**, passes the tool's manifest checks (author, display name,
+description, Unity version) and all share one version. Check that version is the
+release version. If Unity already has the project open, ask the user to run
+**OneSignal > Asset Store > Open Uploader, Log In and Upload All** instead.
+
+Read the result from the editor log:
+
+```sh
+grep -A4 '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -12
+```
+
+- `Upload finished:` with each package `uploaded`: continue.
+- `Upload failed:`: the tool's own errors are in the log above that line.
+- `Not uploading; ...`: a package is missing, fails a manifest check or has a
+  different version. Fix it, then rerun.
+
+**Validate** in the Uploader runs the full guideline checks. It's optional.
 
 The Uploader keeps each signed package in
 `examples/demo/Temp/com-onesignal-unitysdk-<pkg>-<timestamp>.tar.gz` until Unity
