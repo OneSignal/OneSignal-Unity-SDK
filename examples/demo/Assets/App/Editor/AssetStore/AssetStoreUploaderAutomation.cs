@@ -8,7 +8,8 @@ namespace App.Editor.AssetStore
 {
     /// <summary>
     /// Opens the Asset Store Uploader from com.unity.upm-publishing-tools, logs in with the Unity Hub account,
-    /// then refreshes the listings. The tool's types are internal, so they are reached by name and reflection.
+    /// refreshes the listings and expands the product draft.
+    /// The tool's types are internal, so they are reached by name and reflection.
     /// </summary>
     public static class AssetStoreUploaderAutomation
     {
@@ -22,6 +23,8 @@ namespace App.Editor.AssetStore
         private const string RefreshButtonName = "RefreshButton";
         private const string RefreshMethodName = "Refresh";
         private const string ListingGroupLabelClass = "package-group-label";
+        private const string ListingElementType = "ListingElement";
+        private const string ProductName = "OneSignal Unity SDK";
         private const double TimeoutSeconds = 180;
 
         // The login view is briefly enabled before the tool starts restoring a saved session.
@@ -32,6 +35,7 @@ namespace App.Editor.AssetStore
             LoggingIn,
             WaitingToRefresh,
             Refreshing,
+            Expanding,
         }
 
         private static double _deadline;
@@ -80,6 +84,9 @@ namespace App.Editor.AssetStore
                     break;
                 case Stage.Refreshing:
                     PollRefreshDone(root);
+                    break;
+                case Stage.Expanding:
+                    PollExpand(root);
                     break;
             }
         }
@@ -141,7 +148,40 @@ namespace App.Editor.AssetStore
                 return;
 
             var groups = root.Query<Label>(className: ListingGroupLabelClass).ToList().Select(l => l.text);
-            Finish($"Listings refreshed: {string.Join(", ", groups)}.", isError: false);
+            Debug.Log($"{LogPrefix} Listings refreshed: {string.Join(", ", groups)}.");
+            _stage = Stage.Expanding;
+        }
+
+        private static void PollExpand(VisualElement root)
+        {
+            var draft = root.Query<VisualElement>().Where(IsProductDraft).First();
+            if (draft == null)
+            {
+                Finish($"No '{ProductName}' draft. Create one in the Publisher Portal, then rerun.", isError: true);
+                return;
+            }
+
+            if (!(GetField(draft, "_isSelected") is true) && !Invoke(draft, "Toggle"))
+                return;
+
+            Finish($"Expanded '{ProductName}'.", isError: false);
+        }
+
+        private static bool IsProductDraft(VisualElement element)
+        {
+            if (element.GetType().Name != ListingElementType)
+                return false;
+
+            var listing = GetField(element, "_listing");
+            var type = listing?.GetType();
+            return type != null
+                && (bool)type.GetProperty("IsDraft").GetValue(listing)
+                && (string)type.GetProperty("Name").GetValue(listing) == ProductName;
+        }
+
+        private static object GetField(object target, string fieldName)
+        {
+            return target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(target);
         }
 
         private static VisualElement FindByTypeName(VisualElement root, string typeName)

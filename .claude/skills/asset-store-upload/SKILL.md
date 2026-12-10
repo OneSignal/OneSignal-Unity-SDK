@@ -42,7 +42,7 @@ tools (the T3 preview browser, or Claude in Chrome):
    even after a draft is deleted. If all three already show the release version,
    skip the upload in step 3 and go to step 4.
 
-## 2. Open the Uploader, log in and refresh
+## 2. Open the Uploader, log in, refresh and expand the draft
 
 Run from the repo root of the checkout Unity should open. Step 1 is already
 done, so skip the script's draft step:
@@ -54,9 +54,9 @@ examples/demo/asset-store-upload.sh --draft-ready
 It opens Unity Hub, opens `examples/demo` in the editor version from
 `ProjectSettings/ProjectVersion.txt`, then runs
 `App.Editor.AssetStore.AssetStoreUploaderAutomation.OpenUploaderAndLogIn`. That
-opens **Tools > Asset Store > Uploader**, clicks **Login as <user>**, then clicks
-**Refresh**. Login shows cached listings, so a new draft only appears after the
-refresh.
+opens **Tools > Asset Store > Uploader**, clicks **Login as <user>**, clicks
+**Refresh**, then expands the **OneSignal Unity SDK** draft. Login shows cached
+listings, so a new draft only appears after the refresh.
 
 If the project is already open, the script doesn't relaunch it. Ask the user to
 run **OneSignal > Asset Store > Open Uploader and Log In** in that editor.
@@ -67,9 +67,9 @@ Confirm the result in the editor log:
 grep '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -5
 ```
 
-- `Listings refreshed: Draft (1), ...`: continue.
-- `Listings refreshed:` without a `Draft` group: the draft is missing. Go back to
-  step 1, then rerun the menu item.
+- `Expanded 'OneSignal Unity SDK'.`: continue.
+- `No 'OneSignal Unity SDK' draft.`: the draft is missing. Go back to step 1,
+  then rerun the menu item.
 - `Timed out ...`: usually Unity Hub isn't signed in ("Cloud login unavailable").
   Ask the user to sign in to Hub, then rerun the menu item.
 - `... not found`: the publishing tools version changed. Read the tool's
@@ -85,8 +85,10 @@ Ask the user to:
    OneSignal AS Publisher organization in its tooltip.
 2. Open **UPM Packages > Draft > OneSignal Unity SDK** and confirm all three
    packages show **Package found** at the release version.
-3. Click **Validate** on each package and fix severe issues.
-4. Click **Upload All Packages**.
+3. Click **Upload All Packages**. Upload first checks the manifest fields that
+   cause rejections (author, display name, description, Unity version) and
+   warns before uploading. **Validate** runs the full guideline checks and is
+   optional.
 
 The Uploader keeps each signed package in
 `examples/demo/Temp/com-onesignal-unitysdk-<pkg>-<timestamp>.tar.gz` until Unity

@@ -4,7 +4,7 @@
 # Mirrors .claude/skills/asset-store-upload/SKILL.md step for step. Change both together.
 #
 #   1. Create the draft in the Publisher Portal (opened in your browser; done by hand).
-#   2. Open the demo in Unity and log in to the Asset Store Uploader.
+#   2. Open the demo in Unity, log in to the Asset Store Uploader, refresh and expand the draft.
 #
 # Usage:
 #   ./asset-store-upload.sh [--draft-ready]
@@ -58,7 +58,7 @@ EOF
   fi
 fi
 
-echo "== 2. Open the Uploader, log in and refresh"
+echo "== 2. Open the Uploader, log in, refresh and expand the draft"
 # The Uploader's "Login as <user>" button uses the Unity Hub session.
 open -a "Unity Hub"
 
@@ -74,5 +74,5 @@ open -n "$UNITY_APP" --args \
   -useHub -hubIPC -cloudEnvironment production \
   -executeMethod "$METHOD"
 
-echo "Unity opens the Asset Store Uploader, logs in and refreshes the listings once the project loads."
+echo "Unity opens the Asset Store Uploader, logs in, refreshes and expands the draft once the project loads."
 echo "Check the Console for [AssetStoreUploader] messages. To retry, run $MENU."
