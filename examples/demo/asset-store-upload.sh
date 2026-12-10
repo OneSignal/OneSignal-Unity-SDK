@@ -135,12 +135,7 @@ Opened $PRODUCTS_URL in your browser.
   - Otherwise open "OneSignal Unity SDK" and click "Create Draft to Edit" (not "Deprecate Product").
   - Check each package's version. If all three already show the release version, you can skip the upload.
 EOF
-  if [ -t 0 ]; then
-    printf 'Press Enter once the draft exists...'
-    read -r _
-  else
-    echo "Not interactive; continuing. Rerun with --draft-ready once the draft exists." >&2
-  fi
+  echo "Continuing. Without a draft, step 2 stops with \"No 'OneSignal Unity SDK' draft\"; create it, then rerun with --draft-ready."
 fi
 
 echo "== 2. Open the Uploader, log in, refresh and expand the draft"
