@@ -39,14 +39,15 @@ From the repo root, pass `--draft-ready` because step 1 is done:
 | No | `examples/demo/asset-store-upload.sh --draft-ready` |
 | Yes | Ask the user first: uploading replaces the draft's package files. Then `examples/demo/asset-store-upload.sh --draft-ready --upload-all` |
 
-If Unity already has the project open, the script prints the menu item to run
-under **OneSignal > Asset Store** instead. Ask the user to run it.
+It reuses an editor that already has the project open, then waits for the
+result in the Unity editor log (up to 600s, or 1500s with `--upload-all`; set
+`WAIT_TIMEOUT` to change) and prints the `[AssetStoreUploader]` messages. Run it
+in the foreground with a Bash timeout above that wait.
 
 ## 3. Check the result
 
-```sh
-grep -A4 '\[AssetStoreUploader\]' ~/Library/Logs/Unity/Editor.log | tail -12
-```
+Exit code: `0` done, `1` failed, `2` no result in time (ask the user what Unity
+shows). The last message tells you why:
 
 | Last message | Meaning |
 |---|---|
