@@ -4,7 +4,6 @@
 // Printed with the release notes by `asset-store-upload.sh --metadata-js` and run in the page.
 // It returns at once and runs in the background, because it takes longer than a browser
 // automation call allows. Read window.assetStoreMetadata until its status isn't 'running'.
-// Used by .claude/skills/asset-store-upload/SKILL.md. Change all three together.
 (release) => {
   const fill = async () => {
     const PACKAGES = [
