@@ -42,7 +42,7 @@ From the repo root, pass `--draft-ready` because step 1 is done:
 It reuses an editor that already has the project open, then waits for the
 result in the Unity editor log (up to 600s, or 1500s with `--upload-all`; set
 `WAIT_TIMEOUT` to change) and prints the `[AssetStoreUploader]` messages. Run it
-in the foreground with a Bash timeout above that wait.
+with a Bash timeout above that wait, or in the background for `--upload-all`.
 
 ## 3. Check the result
 
