@@ -67,7 +67,7 @@ if [ "$RELEASE_NOTES" = true ]; then
   VERSION="$(sed -n 's/^ *"version": *"\(.*\)".*/\1/p' "$SCRIPT_DIR/../../com.onesignal.unitysdk.core/package.json" | head -1)"
   # "Channels:" is for the GitHub release only.
   gh release view "$VERSION" --repo OneSignal/OneSignal-Unity-SDK --json body -q .body |
-    sed '/^Channels:/d' | sed '/./,$!d'
+    tr -d '\r' | sed '/^Channels:/d' | sed '/./,$!d'
   exit
 fi
 

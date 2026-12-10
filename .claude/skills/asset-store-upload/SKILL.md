@@ -72,8 +72,10 @@ and `ios`:
 2. **Compatibility** (a new version starts with the previous version's
    settings, so check every box rather than assuming):
    - Render pipeline required: off.
-   - Supported Unity Version: click **6000.x** until it shows a full check
-     (not `–`), and uncheck **2023.x**, **2022.x** and **2021.x**.
+   - Supported Unity Version: check every 6000 minor (6000.0 and up) so
+     **6000.x** shows a full check, not `–`. Its "Select all" box is disabled
+     while the "(uploaded from)" minor is locked, so expand it and tick each
+     minor. Uncheck **2023.x**, **2022.x** and **2021.x**.
    - Build targets:
 
      | Package | Targeting specific builds | Checked |
@@ -86,7 +88,10 @@ and `ios`:
      if it isn't listed. Leave Android TV™, tvOS and visionOS unchecked.
 3. **Release notes**: paste the output of
    `examples/demo/asset-store-upload.sh --release-notes`.
-4. Close the panel. The button should turn into **Edit your package metadata ✓**.
+   With browser tools, set the textarea's value and then type and delete a
+   character so the form registers the change.
+4. Close the panel. The draft saves on its own ("Saved ..." under the title),
+   and the button turns into **Edit your package metadata ✓**.
 
 ## 5. Submit
 
