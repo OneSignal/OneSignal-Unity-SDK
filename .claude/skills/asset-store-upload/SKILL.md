@@ -65,8 +65,14 @@ After an upload, the signed packages are in
 ## 4. Fill out package metadata
 
 After the upload, back in the draft's **Package** tab, click **Refresh** next to
-"Upload and fill out your package metadata". Then for each of `core`, `android`
-and `ios`:
+"Upload and fill out your package metadata". Fetch the release notes once and
+reuse them for every package:
+
+```sh
+examples/demo/asset-store-upload.sh --release-notes > "$TMPDIR/release-notes.md"
+```
+
+Then for each of `core`, `android` and `ios`:
 
 1. Click **Fill out package metadata** (or **Edit your package metadata**).
 2. **Compatibility** (a new version starts with the previous version's
@@ -86,8 +92,7 @@ and `ios`:
 
      Android™ is below the first six targets; click **Show all target builds**
      if it isn't listed. Leave Android TV™, tvOS and visionOS unchecked.
-3. **Release notes**: paste the output of
-   `examples/demo/asset-store-upload.sh --release-notes`.
+3. **Release notes**: paste `$TMPDIR/release-notes.md`.
    With browser tools, set the textarea's value and then type and delete a
    character so the form registers the change.
 4. Close the panel. The draft saves on its own ("Saved ..." under the title),
