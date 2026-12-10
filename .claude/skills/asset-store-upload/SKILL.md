@@ -31,8 +31,12 @@ tools (the T3 preview browser, or Claude in Chrome):
 4. Click the **OneSignal Unity SDK** row (product page
    `.../assetstore/publisher/products/1938177`).
 5. Click **Create Draft to Edit**. Don't click **Deprecate Product**.
-6. Confirm the status badge under the title changes from **Published** to a
-   draft.
+6. Confirm the badge under the title reads **Draft** and the header shows
+   **Delete Draft**, **Preview** and **Submit**.
+7. Read each package's version under **Upload and fill out your package
+   metadata**. Package versions uploaded earlier stay attached to new drafts,
+   even after a draft is deleted. If all three already show the release version,
+   skip the upload in step 3 and go to step 4.
 
 ## 2. Open the Uploader and log in
 
