@@ -1,5 +1,4 @@
 using System;
-using OneSignalDemo.Services;
 using UnityEngine.UIElements;
 
 namespace OneSignalDemo.UI.Dialogs
@@ -36,20 +35,17 @@ namespace OneSignalDemo.UI.Dialogs
             _externalIdField.RegisterValueChangedCallback(_ => ValidateInput());
             container.Add(_externalIdField);
 
-            if (DotEnv.ShowJwt)
-            {
-                var jwtLabel = new Label("JWT Token (optional)");
-                jwtLabel.AddToClassList("input-label");
-                jwtLabel.AddToClassList("text-body-small");
-                container.Add(jwtLabel);
+            var jwtLabel = new Label("JWT Token (optional)");
+            jwtLabel.AddToClassList("input-label");
+            jwtLabel.AddToClassList("text-body-small");
+            container.Add(jwtLabel);
 
-                _jwtField = new TextField { multiline = true };
-                _jwtField.name = "login_user_jwt_input";
-                _jwtField.AddToClassList("input-field");
-                _jwtField.AddToClassList("input-field--jwt");
-                _jwtField.verticalScrollerVisibility = ScrollerVisibility.Auto;
-                container.Add(_jwtField);
-            }
+            _jwtField = new TextField { multiline = true };
+            _jwtField.name = "login_user_jwt_input";
+            _jwtField.AddToClassList("input-field");
+            _jwtField.AddToClassList("input-field--jwt");
+            _jwtField.verticalScrollerVisibility = ScrollerVisibility.Auto;
+            container.Add(_jwtField);
 
             var actions = new VisualElement();
             actions.AddToClassList("dialog-actions");

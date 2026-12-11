@@ -100,6 +100,7 @@ namespace OneSignalDemo.ViewModels
             OneSignal.User.PushSubscription.Changed += OnPushSubscriptionChanged;
             OneSignal.Notifications.PermissionChanged += OnPermissionChanged;
             OneSignal.User.Changed += OnUserChanged;
+            OneSignal.User.UserJwtInvalidated += OnUserJwtInvalidated;
         }
 
         private void OnDestroy()
@@ -109,6 +110,7 @@ namespace OneSignalDemo.ViewModels
                 OneSignal.User.PushSubscription.Changed -= OnPushSubscriptionChanged;
                 OneSignal.Notifications.PermissionChanged -= OnPermissionChanged;
                 OneSignal.User.Changed -= OnUserChanged;
+                OneSignal.User.UserJwtInvalidated -= OnUserJwtInvalidated;
             }
         }
 
@@ -169,6 +171,19 @@ namespace OneSignalDemo.ViewModels
             }
 
             NotifyStateChanged();
+        }
+
+        public async void UpdateUserJwt(string externalId, string token)
+        {
+            externalId = externalId?.Trim();
+            token = token?.Trim();
+            if (string.IsNullOrEmpty(externalId) || string.IsNullOrEmpty(token))
+                return;
+
+            OneSignal.UpdateUserJwt(externalId, token);
+            _prefs.Jwt = token;
+            Debug.Log($"[{Tag}] Updated JWT for: {externalId}");
+            await FetchUserDataFromApi();
         }
 
         public void LogoutUser()
@@ -710,6 +725,12 @@ namespace OneSignalDemo.ViewModels
             _oneSignalId = OneSignal.User.OneSignalId ?? "";
             NotifyStateChanged();
             await FetchUserDataFromApi();
+        }
+
+        // Log only: the tester recovers with Update User JWT.
+        private void OnUserJwtInvalidated(object sender, UserJwtInvalidatedEventArgs e)
+        {
+            LogService.Show($"JWT invalidated: {e.ExternalId}");
         }
     }
 }

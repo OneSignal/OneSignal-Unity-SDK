@@ -47,6 +47,23 @@ namespace OneSignalSDK.User
     }
 
     /// <summary>
+    /// Raised when the JWT supplied for a user is no longer accepted. Mint a fresh token and
+    /// hand it back through <see cref="OneSignal.UpdateUserJwt(string, string)"/>.
+    /// </summary>
+    public sealed class UserJwtInvalidatedEventArgs : EventArgs
+    {
+        /// <summary>
+        /// The external ID of the user whose JWT was invalidated.
+        /// </summary>
+        public string ExternalId { get; }
+
+        public UserJwtInvalidatedEventArgs(string externalId)
+        {
+            ExternalId = externalId;
+        }
+    }
+
+    /// <summary>
     /// The OneSignal user manager is responsible for managing the current user state.  When
     /// an app starts up for the first time, it is defaulted to having a guest user that is only
     /// accessible by the current device.  Once the application knows the identity of the user using their
@@ -81,6 +98,13 @@ namespace OneSignalSDK.User
         /// When onesignalId or externalId has changed
         /// </summary>
         event EventHandler<UserStateChangedEventArgs> Changed;
+
+        /// <summary>
+        /// Raised on the main thread when the JWT for a user is no longer accepted. Call
+        /// <see cref="OneSignal.UpdateUserJwt(string, string)"/> with a fresh token. An
+        /// invalidation that lands before the first handler is added is delivered to it.
+        /// </summary>
+        event EventHandler<UserJwtInvalidatedEventArgs> UserJwtInvalidated;
 
         /// <summary>
         /// The 2-character language either as a detected language or explicitly set for this user. See

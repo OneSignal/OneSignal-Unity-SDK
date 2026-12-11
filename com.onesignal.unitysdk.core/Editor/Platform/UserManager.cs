@@ -49,6 +49,12 @@ namespace OneSignalSDK.User
             remove { }
         }
 
+        public event EventHandler<UserJwtInvalidatedEventArgs> UserJwtInvalidated
+        {
+            add { }
+            remove { }
+        }
+
         private PushSubscription _subscription = new PushSubscription();
 
         public IPushSubscription PushSubscription

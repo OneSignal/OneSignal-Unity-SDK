@@ -65,6 +65,7 @@ namespace OneSignalDemo.UI.Sections
         private VisualElement _languageRow;
         private Button _loginButton;
         private Button _logoutButton;
+        private Button _updateUserJwtButton;
 
         public UserSectionController(AppViewModel viewModel, VisualElement dialogRoot)
         {
@@ -128,6 +129,16 @@ namespace OneSignalDemo.UI.Sections
                 : DisplayStyle.None;
             buttonGrid.Add(_logoutButton);
 
+            _updateUserJwtButton = SectionBuilder.CreateSecondaryButton(
+                "Update User JWT",
+                "update_user_jwt_button",
+                ShowUpdateUserJwtDialog
+            );
+            _updateUserJwtButton.style.display = _viewModel.IsLoggedIn
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
+            buttonGrid.Add(_updateUserJwtButton);
+
             return section;
         }
 
@@ -136,6 +147,15 @@ namespace OneSignalDemo.UI.Sections
             var dialog = new LoginDialog(
                 (externalId, jwt) => _viewModel.LoginUser(externalId, jwt),
                 _viewModel.IsLoggedIn
+            );
+            dialog.Show(_dialogRoot);
+        }
+
+        private void ShowUpdateUserJwtDialog()
+        {
+            var dialog = new UpdateUserJwtDialog(
+                _viewModel.ExternalUserId,
+                (externalId, jwt) => _viewModel.UpdateUserJwt(externalId, jwt)
             );
             dialog.Show(_dialogRoot);
         }
@@ -177,6 +197,9 @@ namespace OneSignalDemo.UI.Sections
 
             _loginButton.text = _viewModel.IsLoggedIn ? "Switch User" : "Login User";
             _logoutButton.style.display = _viewModel.IsLoggedIn
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
+            _updateUserJwtButton.style.display = _viewModel.IsLoggedIn
                 ? DisplayStyle.Flex
                 : DisplayStyle.None;
         }

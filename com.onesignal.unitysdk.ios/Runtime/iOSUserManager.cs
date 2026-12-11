@@ -95,9 +95,47 @@ namespace OneSignalSDK.iOS.User
         [DllImport("__Internal")]
         private static extern void _oneSignalUserTrackEvent(string name, string propertiesJson);
 
+        [DllImport("__Internal")]
+        private static extern void _oneSignalUserAddJwtInvalidatedCallback(
+            UserJwtInvalidatedListenerDelegate callback
+        );
+
         public delegate void UserStateListenerDelegate(string current);
 
+        public delegate void UserJwtInvalidatedListenerDelegate(string externalId);
+
         public event EventHandler<UserStateChangedEventArgs> Changed;
+
+        private readonly object _jwtLock = new object();
+        private EventHandler<UserJwtInvalidatedEventArgs> _jwtInvalidated;
+        private bool _jwtNativeListenerSet;
+
+        // Registered on the first handler: native replays a pending invalidation to a new listener,
+        // so registering earlier loses it, and buffering here too would deliver it twice.
+        public event EventHandler<UserJwtInvalidatedEventArgs> UserJwtInvalidated
+        {
+            add
+            {
+                if (value == null)
+                    return;
+                lock (_jwtLock)
+                {
+                    _jwtInvalidated += value;
+                    if (!_jwtNativeListenerSet)
+                    {
+                        _oneSignalUserAddJwtInvalidatedCallback(_onUserJwtInvalidated);
+                        _jwtNativeListenerSet = true;
+                    }
+                }
+            }
+            remove
+            {
+                lock (_jwtLock)
+                {
+                    _jwtInvalidated -= value;
+                }
+            }
+        }
 
         private iOSPushSubscription _pushSubscription;
 
@@ -267,6 +305,20 @@ namespace OneSignalSDK.iOS.User
             {
                 UnityMainThreadDispatch.Post(state => handler(_instance, args));
             }
+        }
+
+        [AOT.MonoPInvokeCallback(typeof(UserJwtInvalidatedListenerDelegate))]
+        private static void _onUserJwtInvalidated(string externalId)
+        {
+            EventHandler<UserJwtInvalidatedEventArgs> handler;
+            lock (_instance._jwtLock)
+            {
+                handler = _instance._jwtInvalidated;
+            }
+            if (handler == null)
+                return;
+            var args = new UserJwtInvalidatedEventArgs(externalId);
+            UnityMainThreadDispatch.Post(state => handler(_instance, args));
         }
     }
 }

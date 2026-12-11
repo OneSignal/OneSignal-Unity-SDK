@@ -203,7 +203,24 @@ namespace OneSignalSDK.Android
 
         public override void Login(string externalId, string jwtBearerToken = null)
         {
-            _sdkClass.CallStatic("login", externalId, jwtBearerToken);
+            // Native would store a blank token as this user's JWT; iOS sends no token for one either.
+            _sdkClass.CallStatic(
+                "login",
+                externalId,
+                string.IsNullOrWhiteSpace(jwtBearerToken) ? null : jwtBearerToken
+            );
+        }
+
+        public override void UpdateUserJwt(string externalId, string token)
+        {
+            // Native's legacy path throws on a null, so it has to stop here.
+            if (
+                InputGuard.IsMissing(externalId, "updateUserJwt: externalId")
+                || InputGuard.IsMissing(token, "updateUserJwt: token")
+            )
+                return;
+            _user?.ClearPendingJwtInvalidation(externalId);
+            _sdkClass.CallStatic("updateUserJwt", externalId, token);
         }
 
         public override void Logout()

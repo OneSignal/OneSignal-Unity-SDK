@@ -69,6 +69,9 @@ namespace OneSignalSDK.iOS
         );
 
         [DllImport("__Internal")]
+        private static extern void _oneSignalUpdateUserJwt(string externalId, string token);
+
+        [DllImport("__Internal")]
         private static extern void _oneSignalLogout();
 
         private iOSUserManager _user;
@@ -199,6 +202,17 @@ namespace OneSignalSDK.iOS
             {
                 _oneSignalLoginWithJwtBearerToken(externalId, jwtBearerToken);
             }
+        }
+
+        public override void UpdateUserJwt(string externalId, string token)
+        {
+            // Both native parameters are non-optional, so a null has to stop here.
+            if (
+                InputGuard.IsMissing(externalId, "updateUserJwt: externalId")
+                || InputGuard.IsMissing(token, "updateUserJwt: token")
+            )
+                return;
+            _oneSignalUpdateUserJwt(externalId, token);
         }
 
         public override void Logout()

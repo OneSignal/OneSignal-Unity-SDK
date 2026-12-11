@@ -34,6 +34,7 @@
 
 typedef void (*StateListenerDelegate)(const char* current, const char* previous);
 typedef void (*UserStateListenerDelegate)(const char* current);
+typedef void (*UserJwtInvalidatedListenerDelegate)(const char* externalId);
 
 /*
  * Helpers
@@ -115,6 +116,37 @@ typedef void (*UserStateListenerDelegate)(const char* current);
     if (_userStateDelegate != nil) {
         auto curr = oneSignalJsonStringFromDictionary([[state current] jsonRepresentation]);
         _userStateDelegate(curr);
+    }
+}
+
+@end
+
+/*
+ * JWT invalidated listener singleton. Native holds listeners weakly, so this static instance
+ * is the strong reference that keeps events flowing.
+ */
+
+@interface OneSignalUserJwtInvalidatedListener : NSObject <OSUserJwtInvalidatedListener>
+
++ (instancetype) sharedListener;
+@property UserJwtInvalidatedListenerDelegate jwtInvalidatedDelegate;
+
+@end
+
+@implementation OneSignalUserJwtInvalidatedListener
+
++ (instancetype) sharedListener {
+    static dispatch_once_t pred = 0;
+    static id _sharedObject = nil;
+    dispatch_once(&pred, ^{
+        _sharedObject = [[self alloc] init];
+    });
+    return _sharedObject;
+}
+
+- (void)onUserJwtInvalidatedWithEvent:(OSUserJwtInvalidatedEvent*)event {
+    if (_jwtInvalidatedDelegate != nil) {
+        _jwtInvalidatedDelegate([event.externalId UTF8String]);
     }
 }
 
@@ -248,6 +280,13 @@ extern "C" {
 
     void _oneSignalUserAddStateChangedCallback(UserStateListenerDelegate callback) {
         [[OneSignalUserStateObserver sharedUserObserver] setUserStateDelegate:callback];
+    }
+
+    void _oneSignalUserAddJwtInvalidatedCallback(UserJwtInvalidatedListenerDelegate callback) {
+        OneSignalUserJwtInvalidatedListener *listener = [OneSignalUserJwtInvalidatedListener sharedListener];
+        // Set before adding: native replays a pending invalidation to the new listener.
+        listener.jwtInvalidatedDelegate = callback;
+        [OneSignal addUserJwtInvalidatedListener:listener];
     }
 
     void _oneSignalUserTrackEvent(const char *name, const char *propertiesJson) {
