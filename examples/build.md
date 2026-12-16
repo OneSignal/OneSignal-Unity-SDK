@@ -219,7 +219,7 @@ In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), UI stat
 - Dialog-presenting sections call shared dialog classes from `Assets/Scripts/UI/Dialogs/` inside private `Show*Dialog` methods bound to section buttons. They do not expose `OnAddTap` / `OnLoginTap` / similar action callbacks back to `HomeScreenController`.
 - `AppViewModel` does not hold any action-dialog visibility flags or dialog input drafts.
 - All dialogs add `VisualElement`s to the dialog root overlay (not separate scenes). Shared `DialogBase` class handles the modal backdrop and close-on-backdrop-tap. `MultiSelectRemoveDialog` uses `Toggle` elements for checkboxes. The outcome dialog uses `RadioButton` elements (`_normalRadio`, `_uniqueRadio`, `_withValueRadio`) for its three modes. Track Event JSON parsing uses `OneSignalSDK.Json.Deserialize(propsText) as Dictionary<string, object>` (`TrackEventDialog.cs` lines ~102-116) -- the comment in code explicitly avoids Newtonsoft so the native bridges receive plain `Dictionary<string, object>` / `List<object>` rather than `JObject`/`JArray`.
-- Shared dialog classes live in `Assets/Scripts/UI/Dialogs/` (`DialogBase`, `SingleInputDialog`, `PairInputDialog`, `MultiPairInputDialog`, `MultiSelectRemoveDialog`, `LoginDialog`, `OutcomeDialog`, `TrackEventDialog`, `CustomNotificationDialog`, `TooltipDialog`).
+- Shared dialog classes live in `Assets/Scripts/UI/Dialogs/` (`DialogBase`, `SingleInputDialog`, `PairInputDialog`, `MultiPairInputDialog`, `MultiSelectRemoveDialog`, `LoginDialog`, `UpdateUserJwtDialog`, `OutcomeDialog`, `TrackEventDialog`, `CustomNotificationDialog`, `TooltipDialog`).
 
 ### SectionBuilder
 - `Assets/Scripts/UI/Sections/SectionBuilder.cs` is the central UI-construction helper. There is no per-section UXML; section controllers compose layouts in C#.
@@ -228,8 +228,8 @@ In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), UI stat
 
 ### Environment / secrets
 - `Assets/StreamingAssets/.env` is loaded at startup via `DotEnv.Load()` (`Assets/Scripts/Services/DotEnv.cs`). In the Editor, `DotEnv` reads `<project>/.env` directly; on Android it reads via `AssetManager.open(".env")`.
-- Recognized keys: `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY`, `ONESIGNAL_ANDROID_CHANNEL_ID`, `E2E_MODE`, `SHOW_JWT`.
-- `SHOW_JWT=true` adds an optional JWT field to the Login dialog; login then calls `OneSignal.Login(externalId, jwt)` and the user fetch uses `GET /users/by/external_id/{id}` with `Authorization: Bearer <jwt>`.
+- Recognized keys: `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY`, `ONESIGNAL_ANDROID_CHANNEL_ID`, `E2E_MODE`.
+- The JWT UI is always shown. The Login dialog has an optional JWT field and calls `OneSignal.Login(externalId, jwt)`. UPDATE USER JWT (logged in only) calls `OneSignal.UpdateUserJwt(externalId, token)` and refetches the user. The JWT from either is cached for the user fetch, which then uses `GET /users/by/external_id/{id}` with `Authorization: Bearer <jwt>`, and cleared on logout. `OneSignal.User.UserJwtInvalidated` is subscribed at startup and only logs `JWT invalidated: {externalId}`.
 - `AppBootstrapper.Start()` calls `DotEnv.Load()` BEFORE `OneSignal.Initialize`. `CopyEnvPreBuild` copies `.env` into StreamingAssets when it exists. When `ONESIGNAL_APP_ID` is missing or empty, `AppBootstrapper` uses the shared example app `1154c350-e715-4b71-a58b-1b84b6745baa`.
 
 ### Android package and Firebase
