@@ -4,22 +4,28 @@ using OneSignalSDK.Debug.Utilities;
 
 namespace OneSignalSDK.User.Internal
 {
-    // A 401 can land before any handler is attached: Android never replays it, and iOS replays only
-    // to the one bridge listener added at init. So each invalidated external ID is held until a token
-    // is stored for it, and replayed to every newly added handler.
+    // Android only: native never replays an invalidation, and a 401 can land before any handler is
+    // attached. So each invalidated external ID is held until a token is stored for it, and replayed
+    // to every newly added handler. iOS relies on native's own replay instead.
     //
-    // Handlers run outside the lock: one that blocks until another thread calls Login,
-    // UpdateUserJwt, += or -= would otherwise deadlock.
+    // The ID is held as soon as native reports it, and delivery is posted to the main thread and
+    // skipped if the ID was answered meanwhile. Handlers run outside the lock: one that blocks until
+    // another thread calls Login, UpdateUserJwt, += or -= would otherwise deadlock.
     internal sealed class UserJwtInvalidatedRelay
     {
         private readonly object _lock = new object();
         private readonly List<string> _held = new List<string>();
+
+        // Posted but not yet delivered; that delivery also reaches handlers added meanwhile.
+        private readonly HashSet<string> _undelivered = new HashSet<string>();
         private readonly object _sender;
+        private readonly Action<Action> _post;
         private EventHandler<UserJwtInvalidatedEventArgs> _handlers;
 
-        public UserJwtInvalidatedRelay(object sender)
+        public UserJwtInvalidatedRelay(object sender, Action<Action> post)
         {
             _sender = sender;
+            _post = post;
         }
 
         public void Add(EventHandler<UserJwtInvalidatedEventArgs> handler)
@@ -30,14 +36,20 @@ namespace OneSignalSDK.User.Internal
             lock (_lock)
             {
                 _handlers += handler;
-                pending = _held.ToArray();
+                pending = _held.FindAll(id => !_undelivered.Contains(id)).ToArray();
             }
-            foreach (var externalId in pending)
+            if (pending.Length == 0)
+                return;
+            _post(() =>
             {
-                // An earlier replay, or another thread, may have answered it meanwhile.
-                if (IsHeld(externalId))
-                    Invoke(handler, externalId);
-            }
+                foreach (var externalId in pending)
+                {
+                    // An earlier replay, or another thread, may have answered it meanwhile, or the
+                    // handler may have been removed.
+                    if (IsHeld(externalId) && IsSubscribed(handler))
+                        Invoke(handler, externalId);
+                }
+            });
         }
 
         public void Remove(EventHandler<UserJwtInvalidatedEventArgs> handler)
@@ -50,23 +62,19 @@ namespace OneSignalSDK.User.Internal
             }
         }
 
+        // Called on the native callback thread.
         public void Invalidated(string externalId)
         {
             if (string.IsNullOrEmpty(externalId))
                 return;
-            EventHandler<UserJwtInvalidatedEventArgs> handlers;
             lock (_lock)
             {
                 if (!_held.Contains(externalId))
                     _held.Add(externalId);
-                handlers = _handlers;
+                if (!_undelivered.Add(externalId))
+                    return;
             }
-            if (handlers == null)
-                return;
-            foreach (
-                EventHandler<UserJwtInvalidatedEventArgs> handler in handlers.GetInvocationList()
-            )
-                Invoke(handler, externalId);
+            _post(() => Deliver(externalId));
         }
 
         public void Answered(string externalId)
@@ -77,11 +85,41 @@ namespace OneSignalSDK.User.Internal
             }
         }
 
+        private void Deliver(string externalId)
+        {
+            EventHandler<UserJwtInvalidatedEventArgs> handlers;
+            lock (_lock)
+            {
+                _undelivered.Remove(externalId);
+                if (!_held.Contains(externalId))
+                    return;
+                handlers = _handlers;
+            }
+            if (handlers == null)
+                return;
+            foreach (
+                EventHandler<UserJwtInvalidatedEventArgs> handler in handlers.GetInvocationList()
+            )
+            {
+                if (IsHeld(externalId))
+                    Invoke(handler, externalId);
+            }
+        }
+
         private bool IsHeld(string externalId)
         {
             lock (_lock)
             {
                 return _held.Contains(externalId);
+            }
+        }
+
+        private bool IsSubscribed(EventHandler<UserJwtInvalidatedEventArgs> handler)
+        {
+            lock (_lock)
+            {
+                return _handlers != null
+                    && Array.IndexOf(_handlers.GetInvocationList(), handler) >= 0;
             }
         }
 

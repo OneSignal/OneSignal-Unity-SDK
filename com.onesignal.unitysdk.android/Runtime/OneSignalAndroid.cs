@@ -204,7 +204,7 @@ namespace OneSignalSDK.Android
 
         public override void Login(string externalId, string jwtBearerToken = null)
         {
-            var usable = !InputGuard.IsUnusableJwtArgument(jwtBearerToken);
+            var usable = !InputGuard.IsUnusableLoginJwt(jwtBearerToken);
             _sdkClass.CallStatic("login", externalId, usable ? jwtBearerToken : null);
             if (usable && !string.IsNullOrEmpty(externalId))
                 _user?.JwtAnswered(externalId);

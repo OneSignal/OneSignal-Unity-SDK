@@ -54,7 +54,9 @@ namespace OneSignalSDK.Android.User
             _sdkClass = sdkClass;
             _user = sdkClass.CallStatic<AndroidJavaObject>("getUser");
             _pushSubscription = new AndroidPushSubscription(_user);
-            _jwtInvalidatedRelay = new UserJwtInvalidatedRelay(this);
+            _jwtInvalidatedRelay = new UserJwtInvalidatedRelay(this, deliver =>
+                UnityMainThreadDispatch.Post(_ => deliver())
+            );
         }
 
         public event EventHandler<UserJwtInvalidatedEventArgs> UserJwtInvalidated
@@ -245,8 +247,7 @@ namespace OneSignalSDK.Android.User
             /// <param name="event">UserJwtInvalidatedEvent</param>
             public void onUserJwtInvalidated(AndroidJavaObject @event)
             {
-                var externalId = @event.Call<string>("getExternalId");
-                UnityMainThreadDispatch.Post(_ => _relay.Invalidated(externalId));
+                _relay.Invalidated(@event.Call<string>("getExternalId"));
             }
         }
 

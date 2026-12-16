@@ -21,6 +21,18 @@ namespace OneSignalSDK
             return string.IsNullOrWhiteSpace(value) || value.IndexOf('\0') >= 0;
         }
 
+        // Login then goes ahead without a token; null is the normal no-token case and isn't logged.
+        public static bool IsUnusableLoginJwt(string value)
+        {
+            if (!IsUnusableJwtArgument(value))
+                return false;
+            if (value != null)
+                SDKDebug.Warn(
+                    "login: jwt is blank or contains a NUL character, logging in without one"
+                );
+            return true;
+        }
+
         public static bool IsInvalidJwtArgument(string value, string api)
         {
             if (!IsUnusableJwtArgument(value))

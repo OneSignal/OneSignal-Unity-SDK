@@ -29,6 +29,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using OneSignalSDK;
+using OneSignalSDK.Debug.Utilities;
 using OneSignalSDK.iOS.User.Models;
 using OneSignalSDK.User;
 using OneSignalSDK.User.Internal;
@@ -96,22 +97,61 @@ namespace OneSignalSDK.iOS.User
         private static extern void _oneSignalUserTrackEvent(string name, string propertiesJson);
 
         [DllImport("__Internal")]
-        private static extern void _oneSignalUserAddJwtInvalidatedCallback(
+        private static extern void _oneSignalUserAddJwtInvalidatedListener(
+            int listenerId,
             UserJwtInvalidatedDelegate callback
         );
 
+        [DllImport("__Internal")]
+        private static extern void _oneSignalUserRemoveJwtInvalidatedListener(int listenerId);
+
         public delegate void UserStateListenerDelegate(string current);
 
-        public delegate void UserJwtInvalidatedDelegate(string externalId);
+        public delegate void UserJwtInvalidatedDelegate(int listenerId, string externalId);
 
         public event EventHandler<UserStateChangedEventArgs> Changed;
 
-        private readonly UserJwtInvalidatedRelay _jwtInvalidatedRelay;
+        // One native listener per handler: native holds each ask until a token is stored (logout
+        // included) and replays it to every listener added, so no hold is kept here.
+        private static readonly Dictionary<
+            int,
+            EventHandler<UserJwtInvalidatedEventArgs>
+        > _jwtHandlers = new Dictionary<int, EventHandler<UserJwtInvalidatedEventArgs>>();
+        private static int _nextJwtListenerId;
 
         public event EventHandler<UserJwtInvalidatedEventArgs> UserJwtInvalidated
         {
-            add => _jwtInvalidatedRelay.Add(value);
-            remove => _jwtInvalidatedRelay.Remove(value);
+            add
+            {
+                if (value == null)
+                    return;
+                int listenerId;
+                lock (_jwtHandlers)
+                {
+                    listenerId = ++_nextJwtListenerId;
+                    _jwtHandlers[listenerId] = value;
+                }
+                _oneSignalUserAddJwtInvalidatedListener(listenerId, _onUserJwtInvalidated);
+            }
+            remove
+            {
+                if (value == null)
+                    return;
+                var listenerId = 0;
+                lock (_jwtHandlers)
+                {
+                    // The most recent subscription, as removing from a delegate does.
+                    foreach (var entry in _jwtHandlers)
+                    {
+                        if (entry.Value == value && entry.Key > listenerId)
+                            listenerId = entry.Key;
+                    }
+                    if (listenerId == 0)
+                        return;
+                    _jwtHandlers.Remove(listenerId);
+                }
+                _oneSignalUserRemoveJwtInvalidatedListener(listenerId);
+            }
         }
 
         private iOSPushSubscription _pushSubscription;
@@ -122,10 +162,7 @@ namespace OneSignalSDK.iOS.User
         {
             _instance = this;
             _pushSubscription = new iOSPushSubscription();
-            _jwtInvalidatedRelay = new UserJwtInvalidatedRelay(this);
         }
-
-        internal void JwtAnswered(string externalId) => _jwtInvalidatedRelay.Answered(externalId);
 
         public string OneSignalId
         {
@@ -270,14 +307,29 @@ namespace OneSignalSDK.iOS.User
         {
             _pushSubscription.Initialize();
             _oneSignalUserAddStateChangedCallback(_onUserStateChanged);
-            _oneSignalUserAddJwtInvalidatedCallback(_onUserJwtInvalidated);
         }
 
         [AOT.MonoPInvokeCallback(typeof(UserJwtInvalidatedDelegate))]
-        private static void _onUserJwtInvalidated(string externalId)
+        private static void _onUserJwtInvalidated(int listenerId, string externalId)
         {
-            var relay = _instance._jwtInvalidatedRelay;
-            UnityMainThreadDispatch.Post(_ => relay.Invalidated(externalId));
+            UnityMainThreadDispatch.Post(_ =>
+            {
+                EventHandler<UserJwtInvalidatedEventArgs> handler;
+                lock (_jwtHandlers)
+                {
+                    // Native may already have queued a replay to a listener that was removed.
+                    if (!_jwtHandlers.TryGetValue(listenerId, out handler))
+                        return;
+                }
+                try
+                {
+                    handler(_instance, new UserJwtInvalidatedEventArgs(externalId));
+                }
+                catch (Exception e)
+                {
+                    SDKDebug.Error("UserJwtInvalidated handler threw: " + e);
+                }
+            });
         }
 
         [AOT.MonoPInvokeCallback(typeof(UserStateListenerDelegate))]
