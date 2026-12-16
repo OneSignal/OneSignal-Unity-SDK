@@ -132,6 +132,14 @@ namespace OneSignalSDK.iOS.User
                     _jwtHandlers[listenerId] = value;
                 }
                 _oneSignalUserAddJwtInvalidatedListener(listenerId, _onUserJwtInvalidated);
+                // A -= that ran before the native add above could not remove it.
+                bool removed;
+                lock (_jwtHandlers)
+                {
+                    removed = !_jwtHandlers.ContainsKey(listenerId);
+                }
+                if (removed)
+                    _oneSignalUserRemoveJwtInvalidatedListener(listenerId);
             }
             remove
             {

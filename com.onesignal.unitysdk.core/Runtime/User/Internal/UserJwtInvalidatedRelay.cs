@@ -44,9 +44,7 @@ namespace OneSignalSDK.User.Internal
             {
                 foreach (var externalId in pending)
                 {
-                    // An earlier replay, or another thread, may have answered it meanwhile, or the
-                    // handler may have been removed.
-                    if (IsHeld(externalId) && IsSubscribed(handler))
+                    if (IsReplayable(externalId, handler))
                         Invoke(handler, externalId);
                 }
             });
@@ -97,28 +95,25 @@ namespace OneSignalSDK.User.Internal
             }
             if (handlers == null)
                 return;
+            // Every handler hears it, as native's own listeners do, even if one answers first.
             foreach (
                 EventHandler<UserJwtInvalidatedEventArgs> handler in handlers.GetInvocationList()
             )
-            {
-                if (IsHeld(externalId))
-                    Invoke(handler, externalId);
-            }
+                Invoke(handler, externalId);
         }
 
-        private bool IsHeld(string externalId)
+        // Skips an ID answered or a handler removed since the replay was posted. An ID invalidated
+        // again meanwhile has a delivery pending, which reaches this handler instead.
+        private bool IsReplayable(
+            string externalId,
+            EventHandler<UserJwtInvalidatedEventArgs> handler
+        )
         {
             lock (_lock)
             {
-                return _held.Contains(externalId);
-            }
-        }
-
-        private bool IsSubscribed(EventHandler<UserJwtInvalidatedEventArgs> handler)
-        {
-            lock (_lock)
-            {
-                return _handlers != null
+                return _held.Contains(externalId)
+                    && !_undelivered.Contains(externalId)
+                    && _handlers != null
                     && Array.IndexOf(_handlers.GetInvocationList(), handler) >= 0;
             }
         }

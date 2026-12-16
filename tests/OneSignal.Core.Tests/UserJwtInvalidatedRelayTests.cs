@@ -61,6 +61,19 @@ public class UserJwtInvalidatedRelayTests
     }
 
     [Fact]
+    public void Invalidated_ReachesEveryHandlerEvenIfOneAnswers()
+    {
+        var second = new List<string>();
+        _relay.Add((_, e) => _relay.Answered(e.ExternalId));
+        _relay.Add(Recorder(second));
+
+        _relay.Invalidated("alice");
+        RunMainThread();
+
+        Assert.Equal(new[] { "alice" }, second);
+    }
+
+    [Fact]
     public void Invalidated_SkipsDeliveryWhenAnsweredBeforeItRuns()
     {
         var received = new List<string>();
@@ -155,6 +168,21 @@ public class UserJwtInvalidatedRelayTests
                 _relay.Answered("bob");
             }
         );
+        RunMainThread();
+
+        Assert.Equal(new[] { "alice" }, received);
+    }
+
+    [Fact]
+    public void Add_DoesNotReplayAnIdInvalidatedAgainBeforeTheReplayRuns()
+    {
+        _relay.Invalidated("alice");
+        RunMainThread();
+        var received = new List<string>();
+
+        _relay.Add(Recorder(received));
+        _relay.Answered("alice");
+        _relay.Invalidated("alice");
         RunMainThread();
 
         Assert.Equal(new[] { "alice" }, received);
