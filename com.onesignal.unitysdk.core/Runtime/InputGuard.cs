@@ -15,6 +15,20 @@ namespace OneSignalSDK
             return true;
         }
 
+        // Android updateUserJwt drops a value with a NUL, and every request fails once login stores one.
+        public static bool IsUnusableJwtArgument(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) || value.IndexOf('\0') >= 0;
+        }
+
+        public static bool IsInvalidJwtArgument(string value, string api)
+        {
+            if (!IsUnusableJwtArgument(value))
+                return false;
+            SDKDebug.Error(api + " must not be blank or contain a NUL character");
+            return true;
+        }
+
         public static bool IsMissingAny(string[] values, string api)
         {
             if (values == null)

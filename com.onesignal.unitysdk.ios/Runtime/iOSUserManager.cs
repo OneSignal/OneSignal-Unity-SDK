@@ -95,9 +95,24 @@ namespace OneSignalSDK.iOS.User
         [DllImport("__Internal")]
         private static extern void _oneSignalUserTrackEvent(string name, string propertiesJson);
 
+        [DllImport("__Internal")]
+        private static extern void _oneSignalUserAddJwtInvalidatedCallback(
+            UserJwtInvalidatedDelegate callback
+        );
+
         public delegate void UserStateListenerDelegate(string current);
 
+        public delegate void UserJwtInvalidatedDelegate(string externalId);
+
         public event EventHandler<UserStateChangedEventArgs> Changed;
+
+        private readonly UserJwtInvalidatedRelay _jwtInvalidatedRelay;
+
+        public event EventHandler<UserJwtInvalidatedEventArgs> UserJwtInvalidated
+        {
+            add => _jwtInvalidatedRelay.Add(value);
+            remove => _jwtInvalidatedRelay.Remove(value);
+        }
 
         private iOSPushSubscription _pushSubscription;
 
@@ -107,7 +122,10 @@ namespace OneSignalSDK.iOS.User
         {
             _instance = this;
             _pushSubscription = new iOSPushSubscription();
+            _jwtInvalidatedRelay = new UserJwtInvalidatedRelay(this);
         }
+
+        internal void JwtAnswered(string externalId) => _jwtInvalidatedRelay.Answered(externalId);
 
         public string OneSignalId
         {
@@ -252,6 +270,14 @@ namespace OneSignalSDK.iOS.User
         {
             _pushSubscription.Initialize();
             _oneSignalUserAddStateChangedCallback(_onUserStateChanged);
+            _oneSignalUserAddJwtInvalidatedCallback(_onUserJwtInvalidated);
+        }
+
+        [AOT.MonoPInvokeCallback(typeof(UserJwtInvalidatedDelegate))]
+        private static void _onUserJwtInvalidated(string externalId)
+        {
+            var relay = _instance._jwtInvalidatedRelay;
+            UnityMainThreadDispatch.Post(_ => relay.Invalidated(externalId));
         }
 
         [AOT.MonoPInvokeCallback(typeof(UserStateListenerDelegate))]

@@ -34,6 +34,7 @@
 
 typedef void (*StateListenerDelegate)(const char* current, const char* previous);
 typedef void (*UserStateListenerDelegate)(const char* current);
+typedef void (*UserJwtInvalidatedDelegate)(const char* externalId);
 
 /*
  * Helpers
@@ -115,6 +116,45 @@ typedef void (*UserStateListenerDelegate)(const char* current);
     if (_userStateDelegate != nil) {
         auto curr = oneSignalJsonStringFromDictionary([[state current] jsonRepresentation]);
         _userStateDelegate(curr);
+    }
+}
+
+@end
+
+// Native holds JWT invalidated listeners weakly; the shared instance keeps this one alive.
+@interface OneSignalUserJwtInvalidatedListener : NSObject <OSUserJwtInvalidatedListener>
+
++ (instancetype) sharedListener;
+@property UserJwtInvalidatedDelegate jwtInvalidatedDelegate;
+
+@end
+
+@implementation OneSignalUserJwtInvalidatedListener {
+    BOOL _added;
+}
+
++ (instancetype) sharedListener {
+    static dispatch_once_t pred = 0;
+    static id _sharedObject = nil;
+    dispatch_once(&pred, ^{
+        _sharedObject = [[self alloc] init];
+    });
+    return _sharedObject;
+}
+
+// Added only once the delegate is set, so native's replay of pending asks reaches Unity.
+- (void)setDelegateAndListen:(UserJwtInvalidatedDelegate)delegate {
+    _jwtInvalidatedDelegate = delegate;
+    if (_added) {
+        return;
+    }
+    _added = YES;
+    [OneSignal addUserJwtInvalidatedListener:self];
+}
+
+- (void)onUserJwtInvalidatedWithEvent:(OSUserJwtInvalidatedEvent*)event {
+    if (_jwtInvalidatedDelegate != nil) {
+        _jwtInvalidatedDelegate([event.externalId UTF8String]);
     }
 }
 
@@ -248,6 +288,10 @@ extern "C" {
 
     void _oneSignalUserAddStateChangedCallback(UserStateListenerDelegate callback) {
         [[OneSignalUserStateObserver sharedUserObserver] setUserStateDelegate:callback];
+    }
+
+    void _oneSignalUserAddJwtInvalidatedCallback(UserJwtInvalidatedDelegate callback) {
+        [[OneSignalUserJwtInvalidatedListener sharedListener] setDelegateAndListen:callback];
     }
 
     void _oneSignalUserTrackEvent(const char *name, const char *propertiesJson) {
