@@ -15,6 +15,32 @@ namespace OneSignalSDK
             return true;
         }
 
+        // Android updateUserJwt drops a value with a NUL, and every request fails once login stores one.
+        public static bool IsUnusableJwtArgument(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) || value.IndexOf('\0') >= 0;
+        }
+
+        // Login then goes ahead without a token; null is the normal no-token case and isn't logged.
+        public static bool IsUnusableLoginJwt(string value)
+        {
+            if (!IsUnusableJwtArgument(value))
+                return false;
+            if (value != null)
+                SDKDebug.Warn(
+                    "login: jwt is blank or contains a NUL character, logging in without one"
+                );
+            return true;
+        }
+
+        public static bool IsInvalidJwtArgument(string value, string api)
+        {
+            if (!IsUnusableJwtArgument(value))
+                return false;
+            SDKDebug.Error(api + " must not be blank or contain a NUL character");
+            return true;
+        }
+
         public static bool IsMissingAny(string[] values, string api)
         {
             if (values == null)

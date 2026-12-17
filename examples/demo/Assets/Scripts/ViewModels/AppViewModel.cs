@@ -100,6 +100,7 @@ namespace OneSignalDemo.ViewModels
             OneSignal.User.PushSubscription.Changed += OnPushSubscriptionChanged;
             OneSignal.Notifications.PermissionChanged += OnPermissionChanged;
             OneSignal.User.Changed += OnUserChanged;
+            OneSignal.User.UserJwtInvalidated += OnUserJwtInvalidated;
         }
 
         private void OnDestroy()
@@ -109,6 +110,7 @@ namespace OneSignalDemo.ViewModels
                 OneSignal.User.PushSubscription.Changed -= OnPushSubscriptionChanged;
                 OneSignal.Notifications.PermissionChanged -= OnPermissionChanged;
                 OneSignal.User.Changed -= OnUserChanged;
+                OneSignal.User.UserJwtInvalidated -= OnUserJwtInvalidated;
             }
         }
 
@@ -133,11 +135,7 @@ namespace OneSignalDemo.ViewModels
 
         public async Task LoadInitialDataAsync()
         {
-            var onesignalId = OneSignal.User.OneSignalId;
-            if (!string.IsNullOrEmpty(onesignalId))
-            {
-                await FetchUserDataFromApi();
-            }
+            await FetchUserDataFromApi();
         }
 
         public void LoginUser(string externalUserId, string jwt = null)
@@ -169,6 +167,21 @@ namespace OneSignalDemo.ViewModels
             }
 
             NotifyStateChanged();
+        }
+
+        public async void UpdateUserJwt(string externalUserId, string token)
+        {
+            externalUserId = externalUserId?.Trim();
+            token = token?.Trim();
+            if (string.IsNullOrEmpty(externalUserId) || string.IsNullOrEmpty(token))
+                return;
+
+            OneSignal.UpdateUserJwt(externalUserId, token);
+            // The user fetch signs with this cache, so it only holds the current user's token.
+            if (externalUserId == _externalUserId)
+                _prefs.Jwt = token;
+            Debug.Log($"[{Tag}] JWT updated for: {externalUserId}");
+            await FetchUserDataFromApi();
         }
 
         public void LogoutUser()
@@ -699,6 +712,12 @@ namespace OneSignalDemo.ViewModels
             _hasPermission = e.Permission;
             LogService.Show($"Permission changed: {FormatBool(e.Permission)}");
             NotifyStateChanged();
+        }
+
+        // Only logged: the tester answers with Update User JWT.
+        private void OnUserJwtInvalidated(object sender, UserJwtInvalidatedEventArgs e)
+        {
+            LogService.Show($"JWT invalidated: {e.ExternalId}");
         }
 
         private async void OnUserChanged(object sender, UserStateChangedEventArgs e)

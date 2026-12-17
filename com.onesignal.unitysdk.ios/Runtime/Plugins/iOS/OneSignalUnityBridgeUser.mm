@@ -34,6 +34,7 @@
 
 typedef void (*StateListenerDelegate)(const char* current, const char* previous);
 typedef void (*UserStateListenerDelegate)(const char* current);
+typedef void (*UserJwtInvalidatedDelegate)(int listenerId, const char* externalId);
 
 /*
  * Helpers
@@ -119,6 +120,42 @@ typedef void (*UserStateListenerDelegate)(const char* current);
 }
 
 @end
+
+// One per Unity handler, so native's replay of pending asks reaches each handler as it is added.
+@interface OneSignalUserJwtInvalidatedListener : NSObject <OSUserJwtInvalidatedListener>
+
+- (instancetype)initWithId:(int)listenerId delegate:(UserJwtInvalidatedDelegate)delegate;
+
+@end
+
+@implementation OneSignalUserJwtInvalidatedListener {
+    int _listenerId;
+    UserJwtInvalidatedDelegate _delegate;
+}
+
+- (instancetype)initWithId:(int)listenerId delegate:(UserJwtInvalidatedDelegate)delegate {
+    if (self = [super init]) {
+        _listenerId = listenerId;
+        _delegate = delegate;
+    }
+    return self;
+}
+
+- (void)onUserJwtInvalidatedWithEvent:(OSUserJwtInvalidatedEvent*)event {
+    _delegate(_listenerId, [event.externalId UTF8String]);
+}
+
+@end
+
+// Native holds JWT invalidated listeners weakly, so this keeps each one alive until it is removed.
+static NSMutableDictionary<NSNumber*, OneSignalUserJwtInvalidatedListener*>* jwtInvalidatedListeners() {
+    static NSMutableDictionary* listeners = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        listeners = [NSMutableDictionary new];
+    });
+    return listeners;
+}
 
 /*
  * Bridge methods
@@ -248,6 +285,28 @@ extern "C" {
 
     void _oneSignalUserAddStateChangedCallback(UserStateListenerDelegate callback) {
         [[OneSignalUserStateObserver sharedUserObserver] setUserStateDelegate:callback];
+    }
+
+    void _oneSignalUserAddJwtInvalidatedListener(int listenerId, UserJwtInvalidatedDelegate callback) {
+        OneSignalUserJwtInvalidatedListener* listener =
+            [[OneSignalUserJwtInvalidatedListener alloc] initWithId:listenerId delegate:callback];
+        NSMutableDictionary* listeners = jwtInvalidatedListeners();
+        @synchronized (listeners) {
+            listeners[@(listenerId)] = listener;
+        }
+        [OneSignal addUserJwtInvalidatedListener:listener];
+    }
+
+    void _oneSignalUserRemoveJwtInvalidatedListener(int listenerId) {
+        NSMutableDictionary* listeners = jwtInvalidatedListeners();
+        OneSignalUserJwtInvalidatedListener* listener;
+        @synchronized (listeners) {
+            listener = listeners[@(listenerId)];
+            [listeners removeObjectForKey:@(listenerId)];
+        }
+        if (listener != nil) {
+            [OneSignal removeUserJwtInvalidatedListener:listener];
+        }
     }
 
     void _oneSignalUserTrackEvent(const char *name, const char *propertiesJson) {
