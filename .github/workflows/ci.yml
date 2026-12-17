@@ -23,5 +23,8 @@ jobs:
       - name: Check formatting
         run: dotnet csharpier check .
 
+      - name: Run Core tests
+        run: dotnet test tests/OneSignal.Core.Tests/OneSignal.Core.Tests.csproj
+
       - name: Validate Unity distribution layout
         run: python3 .github/scripts/validate-unity-distribution.py

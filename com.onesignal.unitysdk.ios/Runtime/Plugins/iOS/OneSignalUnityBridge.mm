@@ -55,6 +55,10 @@ extern "C" {
         [OneSignal login:TO_NSSTRING(externalId) withToken:TO_NSSTRING(token)];
     }
 
+    void _oneSignalUpdateUserJwt(const char* externalId, const char* token) {
+        [OneSignal updateUserJwt:TO_NSSTRING(externalId) withToken:TO_NSSTRING(token)];
+    }
+
     void _oneSignalLogout() {
         [OneSignal logout];
     }

@@ -26,14 +26,12 @@ ONESIGNAL_APP_ID=
 ONESIGNAL_API_KEY=your_rest_api_key
 E2E_MODE=false
 ONESIGNAL_ANDROID_CHANNEL_ID=
-SHOW_JWT=false
 ```
 
 - `ONESIGNAL_APP_ID`: optional. Without it (or without `.env`), the demo uses the shared example app `1154c350-e715-4b71-a58b-1b84b6745baa`.
 - `ONESIGNAL_API_KEY`: REST API key, used to update and end live activities. Sending notifications from the demo doesn't need it.
 - `E2E_MODE`: leave `false`. CI sets it for the Appium E2E tests.
 - `ONESIGNAL_ANDROID_CHANNEL_ID`: optional Android notification channel for the sound test notification. Falls back to a built-in default channel.
-- `SHOW_JWT`: `true` adds an optional JWT field to the Login dialog for testing identity verification.
 
 Play mode in the Editor reads `.env` from this directory, and each build copies it into `Assets/StreamingAssets` (gitignored). Without `ONESIGNAL_API_KEY`, live activity update/end is disabled. Rebuild after changing `.env`.
 

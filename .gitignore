@@ -2,3 +2,6 @@
 .gradle/
 
 **/GvhProjectSettings.xml
+
+tests/**/bin/
+tests/**/obj/

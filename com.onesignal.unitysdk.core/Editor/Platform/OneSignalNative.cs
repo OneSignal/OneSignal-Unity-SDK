@@ -115,6 +115,8 @@ namespace OneSignalSDK
 
         public override void Login(string externalId, string jwtBearerToken = null) { }
 
+        public override void UpdateUserJwt(string externalId, string token) { }
+
         public override void Logout() { }
     }
 }
