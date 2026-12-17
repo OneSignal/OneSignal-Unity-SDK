@@ -11,16 +11,34 @@ namespace OneSignalSDK.User.Internal
     // The ID is held as soon as native reports it, and delivery is posted to the main thread and
     // skipped if the ID was answered meanwhile. Handlers run outside the lock: one that blocks until
     // another thread calls Login, UpdateUserJwt, += or -= would otherwise deadlock.
+    //
+    // A replay is posted too, so it is stamped with the subscription it was made for and the
+    // generation of the hold it read, like native's ask number. It runs only if both still match:
+    // a re-added handler or a newer delivery of the same ID must not reach a handler twice.
     internal sealed class UserJwtInvalidatedRelay
     {
+        private sealed class Subscription
+        {
+            public readonly EventHandler<UserJwtInvalidatedEventArgs> Handler;
+
+            public Subscription(EventHandler<UserJwtInvalidatedEventArgs> handler)
+            {
+                Handler = handler;
+            }
+        }
+
         private readonly object _lock = new object();
+
+        // Held IDs in the order they were first invalidated, and the generation of each hold.
         private readonly List<string> _held = new List<string>();
+        private readonly Dictionary<string, long> _generations = new Dictionary<string, long>();
+        private long _lastGeneration;
 
         // Posted but not yet delivered; that delivery also reaches handlers added meanwhile.
         private readonly HashSet<string> _undelivered = new HashSet<string>();
+        private readonly List<Subscription> _subscriptions = new List<Subscription>();
         private readonly object _sender;
         private readonly Action<Action> _post;
-        private EventHandler<UserJwtInvalidatedEventArgs> _handlers;
 
         public UserJwtInvalidatedRelay(object sender, Action<Action> post)
         {
@@ -32,31 +50,58 @@ namespace OneSignalSDK.User.Internal
         {
             if (handler == null)
                 return;
-            string[] pending;
+            var added = new List<Subscription>();
+            var pending = new List<KeyValuePair<string, long>>();
             lock (_lock)
             {
-                _handlers += handler;
-                pending = _held.FindAll(id => !_undelivered.Contains(id)).ToArray();
+                foreach (
+                    EventHandler<UserJwtInvalidatedEventArgs> single in handler.GetInvocationList()
+                )
+                {
+                    var subscription = new Subscription(single);
+                    _subscriptions.Add(subscription);
+                    added.Add(subscription);
+                }
+                foreach (var externalId in _held)
+                {
+                    if (!_undelivered.Contains(externalId))
+                        pending.Add(
+                            new KeyValuePair<string, long>(externalId, _generations[externalId])
+                        );
+                }
             }
-            if (pending.Length == 0)
+            if (pending.Count == 0)
                 return;
             _post(() =>
             {
-                foreach (var externalId in pending)
+                foreach (var hold in pending)
                 {
-                    if (IsReplayable(externalId, handler))
-                        Invoke(handler, externalId);
+                    foreach (var subscription in added)
+                    {
+                        if (IsReplayable(subscription, hold.Key, hold.Value))
+                            Invoke(subscription.Handler, hold.Key);
+                    }
                 }
             });
         }
 
+        // Like a C# event's -=: removes the last run of subscriptions matching the handler's
+        // invocation list, and nothing if there is no such run.
         public void Remove(EventHandler<UserJwtInvalidatedEventArgs> handler)
         {
             if (handler == null)
                 return;
+            var removed = handler.GetInvocationList();
             lock (_lock)
             {
-                _handlers -= handler;
+                for (var start = _subscriptions.Count - removed.Length; start >= 0; start--)
+                {
+                    if (Matches(start, removed))
+                    {
+                        _subscriptions.RemoveRange(start, removed.Length);
+                        return;
+                    }
+                }
             }
         }
 
@@ -67,55 +112,60 @@ namespace OneSignalSDK.User.Internal
                 return;
             lock (_lock)
             {
-                if (!_held.Contains(externalId))
+                if (!_generations.ContainsKey(externalId))
                     _held.Add(externalId);
                 if (!_undelivered.Add(externalId))
                     return;
+                _generations[externalId] = ++_lastGeneration;
             }
             _post(() => Deliver(externalId));
         }
 
         public void Answered(string externalId)
         {
+            if (externalId == null)
+                return;
             lock (_lock)
             {
-                _held.Remove(externalId);
+                if (_generations.Remove(externalId))
+                    _held.Remove(externalId);
             }
         }
 
         private void Deliver(string externalId)
         {
-            EventHandler<UserJwtInvalidatedEventArgs> handlers;
+            Subscription[] subscriptions;
             lock (_lock)
             {
                 _undelivered.Remove(externalId);
-                if (!_held.Contains(externalId))
+                if (!_generations.ContainsKey(externalId))
                     return;
-                handlers = _handlers;
+                subscriptions = _subscriptions.ToArray();
             }
-            if (handlers == null)
-                return;
             // Every handler hears it, as native's own listeners do, even if one answers first.
-            foreach (
-                EventHandler<UserJwtInvalidatedEventArgs> handler in handlers.GetInvocationList()
-            )
-                Invoke(handler, externalId);
+            foreach (var subscription in subscriptions)
+                Invoke(subscription.Handler, externalId);
         }
 
-        // Skips an ID answered or a handler removed since the replay was posted. An ID invalidated
-        // again meanwhile has a delivery pending, which reaches this handler instead.
-        private bool IsReplayable(
-            string externalId,
-            EventHandler<UserJwtInvalidatedEventArgs> handler
-        )
+        private bool IsReplayable(Subscription subscription, string externalId, long generation)
         {
             lock (_lock)
             {
-                return _held.Contains(externalId)
+                return _generations.TryGetValue(externalId, out var current)
+                    && current == generation
                     && !_undelivered.Contains(externalId)
-                    && _handlers != null
-                    && Array.IndexOf(_handlers.GetInvocationList(), handler) >= 0;
+                    && _subscriptions.Contains(subscription);
             }
+        }
+
+        private bool Matches(int start, Delegate[] removed)
+        {
+            for (var i = 0; i < removed.Length; i++)
+            {
+                if (!_subscriptions[start + i].Handler.Equals(removed[i]))
+                    return false;
+            }
+            return true;
         }
 
         // A throwing handler must not stop the others.

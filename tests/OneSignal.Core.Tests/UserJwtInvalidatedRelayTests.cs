@@ -17,8 +17,15 @@ public class UserJwtInvalidatedRelayTests
         _relay = new UserJwtInvalidatedRelay(new object(), Post);
     }
 
+    // Runs once on the next post, before it is queued: stands in for another thread acting in the
+    // gap between the relay releasing its lock and posting.
+    private Action _beforeNextPost;
+
     private void Post(Action action)
     {
+        var before = _beforeNextPost;
+        _beforeNextPost = null;
+        before?.Invoke();
         lock (_mainThread)
             _mainThread.Enqueue(action);
     }
@@ -201,6 +208,83 @@ public class UserJwtInvalidatedRelayTests
         RunMainThread();
 
         Assert.Empty(received);
+    }
+
+    [Fact]
+    public void Add_DoesNotReplayAnIdInvalidatedAgainWhileAddIsPosting()
+    {
+        _relay.Invalidated("alice");
+        RunMainThread();
+        var received = new List<string>();
+
+        _beforeNextPost = () => _relay.Invalidated("alice");
+        _relay.Add(Recorder(received));
+        RunMainThread();
+
+        Assert.Equal(new[] { "alice" }, received);
+    }
+
+    [Fact]
+    public void Add_ReplaysOnceToAHandlerRemovedAndAddedAgainBeforeTheReplayRuns()
+    {
+        _relay.Invalidated("alice");
+        RunMainThread();
+        var received = new List<string>();
+        var handler = Recorder(received);
+
+        _relay.Add(handler);
+        _relay.Remove(handler);
+        _relay.Add(handler);
+        RunMainThread();
+
+        Assert.Equal(new[] { "alice" }, received);
+    }
+
+    [Fact]
+    public void Add_ReplaysOnceToAHandlerAddedTwiceAndRemovedOnceBeforeTheReplayRuns()
+    {
+        _relay.Invalidated("alice");
+        RunMainThread();
+        var received = new List<string>();
+        var handler = Recorder(received);
+
+        _relay.Add(handler);
+        _relay.Add(handler);
+        _relay.Remove(handler);
+        RunMainThread();
+
+        Assert.Equal(new[] { "alice" }, received);
+    }
+
+    [Fact]
+    public void Add_ReplaysToEachHandlerOfACombinedDelegate()
+    {
+        _relay.Invalidated("alice");
+        RunMainThread();
+        var first = new List<string>();
+        var second = new List<string>();
+
+        _relay.Add(Recorder(first) + Recorder(second));
+        RunMainThread();
+
+        Assert.Equal(new[] { "alice" }, first);
+        Assert.Equal(new[] { "alice" }, second);
+    }
+
+    [Fact]
+    public void Remove_OfACombinedDelegateStopsEachOfItsHandlers()
+    {
+        var first = new List<string>();
+        var second = new List<string>();
+        var combined = Recorder(first) + Recorder(second);
+        _relay.Add(combined);
+        _relay.Remove(combined);
+
+        _relay.Invalidated("alice");
+        RunMainThread();
+
+        Assert.Empty(first);
+        Assert.Empty(second);
     }
 
     [Fact]
