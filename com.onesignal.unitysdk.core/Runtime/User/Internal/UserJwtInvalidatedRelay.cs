@@ -112,11 +112,16 @@ namespace OneSignalSDK.User.Internal
                 return;
             lock (_lock)
             {
-                if (!_generations.ContainsKey(externalId))
+                var isNew = !_generations.ContainsKey(externalId);
+                if (isNew)
                     _held.Add(externalId);
-                if (!_undelivered.Add(externalId))
+                var posting = _undelivered.Add(externalId);
+                // Held again after an answer while a delivery is still pending: that delivery
+                // carries this one, so it needs a generation even though nothing new is posted.
+                if (isNew || posting)
+                    _generations[externalId] = ++_lastGeneration;
+                if (!posting)
                     return;
-                _generations[externalId] = ++_lastGeneration;
             }
             _post(() => Deliver(externalId));
         }

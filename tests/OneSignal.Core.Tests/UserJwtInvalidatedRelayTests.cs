@@ -97,6 +97,40 @@ public class UserJwtInvalidatedRelayTests
     }
 
     [Fact]
+    public void Invalidated_AgainAfterAnAnswerWhileDeliveryIsPendingIsDeliveredOnce()
+    {
+        var received = new List<string>();
+        _relay.Add(Recorder(received));
+
+        _relay.Invalidated("alice");
+        _relay.Answered("alice");
+        _relay.Invalidated("alice");
+        RunMainThread();
+        Assert.Equal(new[] { "alice" }, received);
+
+        var late = new List<string>();
+        _relay.Add(Recorder(late));
+        RunMainThread();
+        Assert.Equal(new[] { "alice" }, late);
+        Assert.Equal(new[] { "alice" }, received);
+    }
+
+    [Fact]
+    public void Invalidated_RepeatedWhileHeldDoesNotHoldTheIdTwice()
+    {
+        _relay.Invalidated("alice");
+        _relay.Answered("alice");
+        _relay.Invalidated("alice");
+        _relay.Invalidated("alice");
+        RunMainThread();
+
+        var received = new List<string>();
+        _relay.Add(Recorder(received));
+        RunMainThread();
+        Assert.Equal(new[] { "alice" }, received);
+    }
+
+    [Fact]
     public void Add_ReplaysHeldIdsOnTheMainThread()
     {
         _relay.Invalidated("alice");
