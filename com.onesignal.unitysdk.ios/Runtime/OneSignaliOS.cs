@@ -194,20 +194,18 @@ namespace OneSignalSDK.iOS
             // nil handling, so this guard is what keeps a null from reaching it.
             if (InputGuard.IsMissing(externalId, "login: externalId"))
                 return;
-            if (InputGuard.IsUnusableLoginJwt(jwtBearerToken))
-            {
+            if (jwtBearerToken == null)
                 _oneSignalLogin(externalId);
-                return;
-            }
-            _oneSignalLoginWithJwtBearerToken(externalId, jwtBearerToken);
+            else
+                _oneSignalLoginWithJwtBearerToken(externalId, jwtBearerToken);
         }
 
         public override void UpdateUserJwt(string externalId, string token)
         {
             // Native declares both non-optional, so null must stop here.
             if (
-                InputGuard.IsInvalidJwtArgument(externalId, "updateUserJwt: externalId")
-                || InputGuard.IsInvalidJwtArgument(token, "updateUserJwt: token")
+                InputGuard.IsNull(externalId, "updateUserJwt: externalId")
+                || InputGuard.IsNull(token, "updateUserJwt: token")
             )
                 return;
             _oneSignalUpdateUserJwt(externalId, token);
