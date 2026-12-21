@@ -157,7 +157,6 @@ namespace OneSignalSDK.Android
                 _user = new AndroidUserManager(_sdkClass);
                 _user.Initialize();
             }
-            _user.RegisterJwtInvalidatedListener();
 
             if (_location == null)
             {
@@ -204,31 +203,12 @@ namespace OneSignalSDK.Android
 
         public override void Login(string externalId, string jwtBearerToken = null)
         {
-            var usable = !InputGuard.IsUnusableLoginJwt(jwtBearerToken);
-            _sdkClass.CallStatic("login", externalId, usable ? jwtBearerToken : null);
-            if (usable && !string.IsNullOrEmpty(externalId))
-                _user?.JwtAnswered(externalId);
+            _sdkClass.CallStatic("login", externalId, jwtBearerToken);
         }
 
         public override void UpdateUserJwt(string externalId, string token)
         {
-            if (
-                InputGuard.IsInvalidJwtArgument(externalId, "updateUserJwt: externalId")
-                || InputGuard.IsInvalidJwtArgument(token, "updateUserJwt: token")
-            )
-                return;
-            try
-            {
-                _sdkClass.CallStatic("updateUserJwt", externalId, token);
-            }
-            catch (AndroidJavaException e)
-            {
-                // Native throws before init has started or after it failed. The held invalidation
-                // stays so it is asked again.
-                SDKDebug.Error("updateUserJwt failed: " + e.Message);
-                return;
-            }
-            _user?.JwtAnswered(externalId);
+            _sdkClass.CallStatic("updateUserJwt", externalId, token);
         }
 
         public override void Logout()

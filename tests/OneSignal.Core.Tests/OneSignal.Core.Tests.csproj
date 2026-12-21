@@ -16,8 +16,8 @@
   <!-- Core's Unity-free sources, compiled against the stubs in UnityStubs.cs. -->
   <ItemGroup>
     <Compile
-      Include="..\..\com.onesignal.unitysdk.core\Runtime\User\Internal\UserJwtInvalidatedRelay.cs"
-      Link="Core\UserJwtInvalidatedRelay.cs"
+      Include="..\..\com.onesignal.unitysdk.core\Runtime\User\Internal\UserJwtInvalidatedListeners.cs"
+      Link="Core\UserJwtInvalidatedListeners.cs"
     />
   </ItemGroup>
 </Project>

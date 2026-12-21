@@ -111,80 +111,20 @@ namespace OneSignalSDK.iOS.User
 
         public event EventHandler<UserStateChangedEventArgs> Changed;
 
-        // One native listener per handler, a combined delegate's included, so a throwing handler
-        // can't stop the others: native holds each ask until a token is stored (logout included)
-        // and replays it to every listener added, so no hold is kept here. IDs only increase, so
-        // their order is the order handlers were added.
-        private static readonly Dictionary<
-            int,
-            EventHandler<UserJwtInvalidatedEventArgs>
-        > _jwtHandlers = new Dictionary<int, EventHandler<UserJwtInvalidatedEventArgs>>();
         private static int _nextJwtListenerId;
+
+        private static readonly UserJwtInvalidatedListeners<int> _jwtListeners =
+            new UserJwtInvalidatedListeners<int>(
+                _ => ++_nextJwtListenerId,
+                listenerId =>
+                    _oneSignalUserAddJwtInvalidatedListener(listenerId, _onUserJwtInvalidated),
+                _oneSignalUserRemoveJwtInvalidatedListener
+            );
 
         public event EventHandler<UserJwtInvalidatedEventArgs> UserJwtInvalidated
         {
-            add
-            {
-                if (value == null)
-                    return;
-                var handlers = value.GetInvocationList();
-                var listenerIds = new int[handlers.Length];
-                lock (_jwtHandlers)
-                {
-                    for (var i = 0; i < handlers.Length; i++)
-                    {
-                        listenerIds[i] = ++_nextJwtListenerId;
-                        _jwtHandlers[listenerIds[i]] =
-                            (EventHandler<UserJwtInvalidatedEventArgs>)handlers[i];
-                    }
-                }
-                foreach (var listenerId in listenerIds)
-                {
-                    _oneSignalUserAddJwtInvalidatedListener(listenerId, _onUserJwtInvalidated);
-                    // A -= that ran before the native add above could not remove it.
-                    bool removed;
-                    lock (_jwtHandlers)
-                    {
-                        removed = !_jwtHandlers.ContainsKey(listenerId);
-                    }
-                    if (removed)
-                        _oneSignalUserRemoveJwtInvalidatedListener(listenerId);
-                }
-            }
-            remove
-            {
-                if (value == null)
-                    return;
-                var removed = FindLastJwtListenerRun(value.GetInvocationList());
-                if (removed == null)
-                    return;
-                foreach (var listenerId in removed)
-                    _oneSignalUserRemoveJwtInvalidatedListener(listenerId);
-            }
-        }
-
-        // Like a C# event's -=: takes out the last run of listeners matching the handler's
-        // invocation list, and nothing if there is no such run.
-        private static List<int> FindLastJwtListenerRun(Delegate[] handlers)
-        {
-            lock (_jwtHandlers)
-            {
-                var listenerIds = new List<int>(_jwtHandlers.Keys);
-                listenerIds.Sort();
-                for (var start = listenerIds.Count - handlers.Length; start >= 0; start--)
-                {
-                    var matches = true;
-                    for (var i = 0; i < handlers.Length && matches; i++)
-                        matches = _jwtHandlers[listenerIds[start + i]].Equals(handlers[i]);
-                    if (!matches)
-                        continue;
-                    var run = listenerIds.GetRange(start, handlers.Length);
-                    foreach (var listenerId in run)
-                        _jwtHandlers.Remove(listenerId);
-                    return run;
-                }
-                return null;
-            }
+            add => _jwtListeners.Add(value);
+            remove => _jwtListeners.Remove(value);
         }
 
         private iOSPushSubscription _pushSubscription;
@@ -346,23 +286,8 @@ namespace OneSignalSDK.iOS.User
         private static void _onUserJwtInvalidated(int listenerId, string externalId)
         {
             UnityMainThreadDispatch.Post(_ =>
-            {
-                EventHandler<UserJwtInvalidatedEventArgs> handler;
-                lock (_jwtHandlers)
-                {
-                    // Native may already have queued a replay to a listener that was removed.
-                    if (!_jwtHandlers.TryGetValue(listenerId, out handler))
-                        return;
-                }
-                try
-                {
-                    handler(_instance, new UserJwtInvalidatedEventArgs(externalId));
-                }
-                catch (Exception e)
-                {
-                    SDKDebug.Error("UserJwtInvalidated handler threw: " + e);
-                }
-            });
+                _jwtListeners.Deliver(listenerId, _instance, externalId)
+            );
         }
 
         [AOT.MonoPInvokeCallback(typeof(UserStateListenerDelegate))]
