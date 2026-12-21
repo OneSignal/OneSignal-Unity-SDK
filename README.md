@@ -6,7 +6,7 @@
 
 <p align="center">OneSignal is a customer engagement platform for email, push, SMS, and in-app messages.</p>
 
-<p align="center">Push notifications, in-app messages, and Live Activities for Unity apps.</p>
+<p align="center">This SDK adds OneSignal to your Unity app, including support for Live Activities.</p>
 
 ## Requirements
 - A [OneSignal Account](https://app.onesignal.com/signup) if you do not already have one
