@@ -18,7 +18,7 @@ namespace OneSignalDemo
     public class AppBootstrapper : MonoBehaviour
     {
         private const string Tag = "AppBootstrapper";
-        public const string DefaultAppId = "1154c350-e715-4b71-a58b-1b84b6745baa";
+        public const string DefaultAppId = "b321b8aa-675e-4da4-aad0-cf10f04b50e2";
 
         private static readonly JsonSerializerSettings EventLogJsonSettings = new()
         {
