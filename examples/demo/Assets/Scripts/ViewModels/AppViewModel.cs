@@ -118,8 +118,8 @@ namespace OneSignalDemo.ViewModels
             _consentRequired = _prefs.ConsentRequired;
             _privacyConsentGiven = _prefs.PrivacyConsent;
             _inAppMessagesPaused = _prefs.IamPaused;
-            _locationShared = _prefs.LocationShared;
-            _externalUserId = _prefs.ExternalUserId;
+            _locationShared = OneSignal.Location.IsShared;
+            _externalUserId = OneSignal.User.ExternalId ?? "";
             _language = _prefs.Language;
 
             _pushSubscriptionId = OneSignal.User.PushSubscription.Id ?? "";
@@ -153,7 +153,6 @@ namespace OneSignalDemo.ViewModels
             try
             {
                 OneSignal.Login(externalUserId, jwt);
-                _prefs.ExternalUserId = externalUserId;
                 _prefs.Jwt = jwt ?? "";
                 _externalUserId = externalUserId;
                 ResetLanguagePicker();
@@ -176,7 +175,6 @@ namespace OneSignalDemo.ViewModels
             OneSignal.Logout();
 
             _externalUserId = "";
-            _prefs.ExternalUserId = "";
             _prefs.Jwt = "";
             ClearUserData();
             ResetLanguagePicker();
@@ -515,6 +513,9 @@ namespace OneSignalDemo.ViewModels
             _privacyConsentGiven = granted;
             _prefs.PrivacyConsent = granted;
             OneSignal.ConsentGiven = granted;
+            // iOS reports no external ID until consent is given.
+            if (granted)
+                _externalUserId = OneSignal.User.ExternalId ?? "";
             Debug.Log($"[{Tag}] Privacy consent: {granted}");
             NotifyStateChanged();
         }
@@ -531,7 +532,6 @@ namespace OneSignalDemo.ViewModels
         public void SetLocationShared(bool shared)
         {
             _locationShared = shared;
-            _prefs.LocationShared = shared;
             OneSignal.Location.IsShared = shared;
             Debug.Log($"[{Tag}] Location sharing: {(shared ? "enabled" : "disabled")}");
             NotifyStateChanged();
@@ -603,10 +603,7 @@ namespace OneSignalDemo.ViewModels
                 MergeUnique(_smsNumbersList, userData.SmsNumbers);
 
                 if (!string.IsNullOrEmpty(userData.ExternalId))
-                {
                     _externalUserId = userData.ExternalId;
-                    _prefs.ExternalUserId = userData.ExternalId;
-                }
 
                 _pushSubscriptionId = OneSignal.User.PushSubscription.Id ?? "";
                 _pushToken = OneSignal.User.PushSubscription.Token ?? "";

@@ -6,9 +6,7 @@ namespace OneSignalDemo.Services
     {
         private const string KeyConsentRequired = "consent_required";
         private const string KeyPrivacyConsent = "privacy_consent";
-        private const string KeyExternalUserId = "external_user_id";
         private const string KeyJwt = "jwt";
-        private const string KeyLocationShared = "location_shared";
         private const string KeyIamPaused = "iam_paused";
         private const string KeyLanguage = "language";
 
@@ -24,22 +22,10 @@ namespace OneSignalDemo.Services
             set => SetBool(KeyPrivacyConsent, value);
         }
 
-        public string ExternalUserId
-        {
-            get => GetString(KeyExternalUserId, "");
-            set => SetString(KeyExternalUserId, value);
-        }
-
         public string Jwt
         {
             get => GetString(KeyJwt, "");
             set => SetString(KeyJwt, value);
-        }
-
-        public bool LocationShared
-        {
-            get => GetBool(KeyLocationShared, false);
-            set => SetBool(KeyLocationShared, value);
         }
 
         public bool IamPaused

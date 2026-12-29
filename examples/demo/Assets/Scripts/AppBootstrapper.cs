@@ -87,7 +87,6 @@ namespace OneSignalDemo
             RegisterSdkListeners();
 
             OneSignal.InAppMessages.Paused = _prefs.IamPaused;
-            OneSignal.Location.IsShared = _prefs.LocationShared;
 
             _viewModel.Init(_prefs, _apiService);
             _viewModel.LoadInitialState();
