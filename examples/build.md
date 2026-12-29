@@ -137,7 +137,6 @@ OneSignal.Notifications.ForegroundWillDisplay += handler;
 After initialization, restore cached state:
 ```csharp
 OneSignal.InAppMessages.Paused = cachedPausedStatus;
-OneSignal.Location.IsShared = cachedLocationShared;
 ```
 
 ViewModel observers (unsubscribe in `OnDestroy()`):
@@ -158,7 +157,7 @@ OneSignal.User.Changed += handler;
 
 ### Persistence
 
-- `PreferencesService` (`Assets/Scripts/Services/PreferencesService.cs`) wraps `PlayerPrefs`. Public API is properties: `ConsentRequired`, `PrivacyConsent`, `ExternalUserId`, `LocationShared`, `IamPaused`. The underlying `GetBool` / `SetBool` / `GetString` / `SetString` helpers are private.
+- `PreferencesService` (`Assets/Scripts/Services/PreferencesService.cs`) wraps `PlayerPrefs`. Public API is properties: `ConsentRequired`, `PrivacyConsent`, `Jwt`, `IamPaused`, `Language`. The underlying `GetBool` / `SetBool` / `GetString` / `SetString` helpers are private.
 - Triggers list (`triggersList`) is NOT persisted.
 - In-memory lists use `List<KeyValuePair<string, string>>`.
 
@@ -174,12 +173,11 @@ OneSignal.Initialize(appId);
 Then AFTER initialize:
 ```csharp
 OneSignal.InAppMessages.Paused = _prefs.IamPaused;
-OneSignal.Location.IsShared = _prefs.LocationShared;
 ```
 
-In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), UI state is read primarily from cached preferences, with the SDK queried only for live push/identity fields:
-- `_prefs.IamPaused`, `_prefs.LocationShared`, `_prefs.ExternalUserId`, `_prefs.ConsentRequired`, `_prefs.PrivacyConsent` for cached state
-- `OneSignal.User.PushSubscription.Id`, `OneSignal.User.PushSubscription.OptedIn`, `OneSignal.Notifications.Permission`, `OneSignal.User.OneSignalId` for live SDK state
+In `AppViewModel.LoadInitialState()` (`AppViewModel.cs` lines ~110-122), the SDK is the source for everything it keeps across launches, and cached preferences cover the rest:
+- `_prefs.IamPaused`, `_prefs.Language`, `_prefs.ConsentRequired`, `_prefs.PrivacyConsent` for cached state
+- `OneSignal.User.PushSubscription.Id`, `OneSignal.User.PushSubscription.OptedIn`, `OneSignal.Notifications.Permission`, `OneSignal.User.OneSignalId`, `OneSignal.User.ExternalId`, `OneSignal.Location.IsShared` for SDK state. iOS reports no external ID until consent is given, so `SetPrivacyConsent` reads it again
 
 ### AppBootstrapper extras
 
