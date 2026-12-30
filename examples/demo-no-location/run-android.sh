@@ -117,6 +117,8 @@ if [ "$INSTALL" = true ] && [ -n "$EMULATOR" ]; then
   "$ADB" start-server >/dev/null 2>&1
   "$ADB" -s "$EMULATOR" wait-for-device
   echo "Installing on $EMULATOR..."
+  # Android 17 relaunches an app that is open while it's updated, which can close the one started below.
+  "$ADB" -s "$EMULATOR" shell am force-stop "$APP_BUNDLE_ID"
   install_apk
   "$ADB" -s "$EMULATOR" shell am start -n "$APP_BUNDLE_ID/com.unity3d.player.UnityPlayerActivity"
 fi
