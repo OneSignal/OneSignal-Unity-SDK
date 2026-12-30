@@ -133,6 +133,15 @@ install_apk() {
   "$ADB" -s "$EMULATOR" install "$OUTPUT"
 }
 
+# Show OneSignal, demo and crash logs, without Android's own logs or Unity's engine setup.
+show_logs() {
+  "$ADB" -s "$EMULATOR" logcat --pid="$1" \
+    OneSignal:V Unity:V IL2CPP:E CRASH:V AndroidRuntime:E '*:F' \
+    | grep --line-buffered -vE \
+      -e ' Unity +: (Context Type|MemoryManager|SystemInfo|ApplicationInfo|Built from|Device Model|Company Name|Product Name)' \
+      -e ' Unity +: *$'
+}
+
 if [ "$INSTALL" = true ] && [ -n "$EMULATOR" ]; then
   "$ADB" start-server >/dev/null 2>&1
   "$ADB" -s "$EMULATOR" wait-for-device
@@ -144,5 +153,5 @@ if [ "$INSTALL" = true ] && [ -n "$EMULATOR" ]; then
   [ -z "$APP_PID" ] && echo "App launched, but its process could not be found." && exit 1
 
   echo "Console attached (press Ctrl-C to detach)..."
-  "$ADB" -s "$EMULATOR" logcat --pid="$APP_PID"
+  show_logs "$APP_PID"
 fi
