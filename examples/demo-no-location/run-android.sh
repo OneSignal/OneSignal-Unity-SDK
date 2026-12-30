@@ -42,6 +42,7 @@ ADB="$(find_adb)"
 
 OUTPUT="$SCRIPT_DIR/Build/Android/onesignal-demo-no-location.apk"
 LOG="$SCRIPT_DIR/Build/build-android.log"
+APP_BUNDLE_ID="com.onesignal.example"
 INSTALL=true
 SKIP_BUILD=false
 
@@ -96,10 +97,26 @@ else
   echo "Build complete in $((ELAPSED/60))m $((ELAPSED%60))s - $(du -sh "$OUTPUT" | awk '{print $1}')  $OUTPUT"
 fi
 
+# The other SDK demos share this app ID but use different debug keys, and Android won't install over them.
+install_apk() {
+  if RESULT=$("$ADB" -s "$EMULATOR" install -r "$OUTPUT" 2>&1); then
+    echo "$RESULT"
+    return
+  fi
+  echo "$RESULT"
+  case "$RESULT" in
+    *INSTALL_FAILED_UPDATE_INCOMPATIBLE*) ;;
+    *) exit 1 ;;
+  esac
+  echo "Removing the installed $APP_BUNDLE_ID (signed with a different key) and retrying..."
+  "$ADB" -s "$EMULATOR" uninstall "$APP_BUNDLE_ID"
+  "$ADB" -s "$EMULATOR" install "$OUTPUT"
+}
+
 if [ "$INSTALL" = true ] && [ -n "$EMULATOR" ]; then
   "$ADB" start-server >/dev/null 2>&1
   "$ADB" -s "$EMULATOR" wait-for-device
   echo "Installing on $EMULATOR..."
-  "$ADB" -s "$EMULATOR" install -r "$OUTPUT"
-  "$ADB" -s "$EMULATOR" shell am start -n com.onesignal.example/com.unity3d.player.UnityPlayerActivity
+  install_apk
+  "$ADB" -s "$EMULATOR" shell am start -n "$APP_BUNDLE_ID/com.unity3d.player.UnityPlayerActivity"
 fi
