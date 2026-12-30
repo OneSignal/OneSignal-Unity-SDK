@@ -96,10 +96,10 @@ namespace OneSignalDemo.UI.Sections
                 "user_language_dropdown"
             );
             _languageValue = _languageRow.Q<Label>("user_language_dropdown_value");
-            var chevron = new Label(MaterialIcons.ExpandMore);
-            chevron.AddToClassList("material-icon");
-            chevron.AddToClassList("language-dropdown-icon");
-            _languageRow.Add(chevron);
+            var dropdownIcon = new Label(MaterialIcons.ArrowDropDown);
+            dropdownIcon.AddToClassList("material-icon");
+            dropdownIcon.AddToClassList("language-dropdown-icon");
+            _languageRow.Add(dropdownIcon);
             _languageRow.AddManipulator(new Clickable(ShowLanguagePicker));
             AccessibilityBridge.RegisterE2ETapTarget(
                 _languageRow,

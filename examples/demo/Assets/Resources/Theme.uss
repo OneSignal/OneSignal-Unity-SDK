@@ -377,7 +377,7 @@
 }
 
 .language-dropdown-icon {
-    font-size: 18px;
+    font-size: 22px;
     color: var(--os-grey-600);
     margin-left: 4px;
 }
