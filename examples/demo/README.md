@@ -66,7 +66,7 @@ Options:
 - `--install-only`: install the existing build without rebuilding
 - `--open` (iOS only): open the existing `Build/iOS` workspace, or the Xcode project if there's no workspace, without building
 
-The scripts use the newest Unity version installed under `/Applications/Unity/Hub/Editor`. Set `UNITY_PATH` to the Unity binary to use a different one, and `ADB` or `ANDROID_HOME` if `adb` isn't found. Build logs are written to `Build/build-android.log` and `Build/build-ios.log`.
+The scripts use the newest Unity version installed under `/Applications/Unity/Hub/Editor`. Set `UNITY_PATH` to the Unity binary to use a different one, and `ADB` or `ANDROID_HOME` if `adb` isn't found. Build logs are written to `Build/build-android.log`, `Build/build-ios.log` (Unity) and `Build/xcodebuild.log` (Xcode).
 
 ## Run from the Unity Editor
 
