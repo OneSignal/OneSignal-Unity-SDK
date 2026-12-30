@@ -25,6 +25,7 @@ UNITY="$(find_unity)"
 
 XCODE_DIR="$SCRIPT_DIR/Build/iOS"
 LOG="$SCRIPT_DIR/Build/build-ios.log"
+XCODE_LOG="$SCRIPT_DIR/Build/xcodebuild.log"
 SCHEME="Unity-iPhone"
 DERIVED="$SCRIPT_DIR/Build/iOS-DerivedData"
 APP_BUNDLE_ID="com.onesignal.example"
@@ -106,6 +107,7 @@ fi
 if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
   echo ""
   echo "Building with xcodebuild for simulator..."
+  echo "Log: $XCODE_LOG"
 
   BUILD_START=$(date +%s)
   if [ -d "$XCODE_DIR/Unity-iPhone.xcworkspace" ]; then
@@ -115,11 +117,15 @@ if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
     CONTAINER_FLAG=-project
     CONTAINER_PATH="$XCODE_DIR/Unity-iPhone.xcodeproj"
   fi
-  xcodebuild "$CONTAINER_FLAG" "$CONTAINER_PATH" -scheme "$SCHEME" \
+  if ! xcodebuild "$CONTAINER_FLAG" "$CONTAINER_PATH" -scheme "$SCHEME" \
     -destination "id=$SIM_UDID" \
     -derivedDataPath "$DERIVED" \
     -quiet \
-    build
+    build >"$XCODE_LOG" 2>&1; then
+    grep -E '(error|ERROR): ' "$XCODE_LOG" | sort -u | head -20 || true
+    echo "xcodebuild failed. Check the log for details: $XCODE_LOG"
+    exit 1
+  fi
   BUILD_ELAPSED=$(( $(date +%s) - BUILD_START ))
   echo "xcodebuild finished in $((BUILD_ELAPSED/60))m $((BUILD_ELAPSED%60))s"
 
