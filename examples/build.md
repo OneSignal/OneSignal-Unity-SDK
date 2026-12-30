@@ -332,6 +332,7 @@ examples/demo/
 │   │   └── UI/
 │   │       ├── HomeScreenController.cs
 │   │       ├── SecondaryScreenController.cs
+│   │       ├── DemoTextField.cs
 │   │       ├── DemoToast.cs
 │   │       ├── SwitchToggle.cs
 │   │       ├── MaterialIcons.cs

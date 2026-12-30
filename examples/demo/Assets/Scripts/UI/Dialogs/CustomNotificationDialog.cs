@@ -27,7 +27,7 @@ namespace OneSignalDemo.UI.Dialogs
             titleLabel.AddToClassList("text-body-small");
             container.Add(titleLabel);
 
-            _titleField = new TextField();
+            _titleField = new DemoTextField();
             _titleField.name = "custom_notification_title_input";
             _titleField.AddToClassList("input-field");
             _titleField.RegisterValueChangedCallback(_ => ValidateInput());
@@ -38,7 +38,7 @@ namespace OneSignalDemo.UI.Dialogs
             bodyLabel.AddToClassList("text-body-small");
             container.Add(bodyLabel);
 
-            _bodyField = new TextField();
+            _bodyField = new DemoTextField();
             _bodyField.name = "custom_notification_body_input";
             _bodyField.AddToClassList("input-field");
             _bodyField.RegisterValueChangedCallback(_ => ValidateInput());

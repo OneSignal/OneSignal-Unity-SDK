@@ -61,7 +61,7 @@ namespace OneSignalDemo.UI.Dialogs
             radioGroup.Add(_withValueRadio);
             container.Add(radioGroup);
 
-            _nameField = new TextField();
+            _nameField = new DemoTextField();
             _nameField.name = "outcome_name_input";
             _nameField.AddToClassList("input-field");
             SetPlaceholder(_nameField, "Outcome Name");
@@ -71,7 +71,7 @@ namespace OneSignalDemo.UI.Dialogs
             _valueContainer = new VisualElement();
             _valueContainer.style.display = DisplayStyle.None;
 
-            _valueField = new TextField();
+            _valueField = new DemoTextField();
             _valueField.name = "outcome_value_input";
             _valueField.AddToClassList("input-field");
             SetPlaceholder(_valueField, "Value");

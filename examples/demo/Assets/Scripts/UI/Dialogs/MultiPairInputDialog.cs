@@ -96,14 +96,14 @@ namespace OneSignalDemo.UI.Dialogs
 
             var rowIndex = _nextRowIndex++;
 
-            var keyField = new TextField();
+            var keyField = new DemoTextField();
             keyField.name = $"multipair_key_{rowIndex}";
             keyField.AddToClassList("input-field");
             keyField.AddToClassList("dialog-field-group-left");
             SetPlaceholder(keyField, _keyLabel);
             keyField.RegisterValueChangedCallback(_ => ValidateAll());
 
-            var valueField = new TextField();
+            var valueField = new DemoTextField();
             valueField.name = $"multipair_value_{rowIndex}";
             valueField.AddToClassList("input-field");
             valueField.AddToClassList("dialog-field-group");
