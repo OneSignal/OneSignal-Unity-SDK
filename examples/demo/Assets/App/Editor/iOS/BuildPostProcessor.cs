@@ -201,6 +201,8 @@ namespace App.Editor.iOS
             var projectPath = PBXProject.GetPBXProjectPath(outputPath);
             project.ReadFromString(File.ReadAllText(projectPath));
 
+            CreateWidgetPlist(outputPath);
+
             var extensionGuid = project.TargetGuidByName(WidgetExtensionTargetName);
 
             // Projects exported before the Swift package was added already have the target.
@@ -210,14 +212,6 @@ namespace App.Editor.iOS
                 project.WriteToFile(projectPath);
                 return;
             }
-
-            var widgetDestPath = Path.Combine(outputPath, WidgetExtensionTargetRelativePath);
-
-            Directory.CreateDirectory(widgetDestPath);
-            CopyFileOrDirectory(
-                Path.Combine(WidgetExtensionPath, "Info.plist"),
-                Path.Combine(widgetDestPath, "Info.plist")
-            );
 
             extensionGuid = project.AddAppExtension(
                 project.GetUnityMainTargetGuid(),
@@ -246,6 +240,19 @@ namespace App.Editor.iOS
             OneSignalSwiftPackage.AddProduct(project, extensionGuid, "OneSignalFramework");
 
             project.WriteToFile(projectPath);
+        }
+
+        // iOS expects an app extension's version to match its app's.
+        static void CreateWidgetPlist(string outputPath)
+        {
+            var widgetDestPath = Path.Combine(outputPath, WidgetExtensionTargetRelativePath);
+            Directory.CreateDirectory(widgetDestPath);
+
+            var plist = new PlistDocument();
+            plist.ReadFromFile(Path.Combine(WidgetExtensionPath, "Info.plist"));
+            plist.root.SetString("CFBundleShortVersionString", PlayerSettings.bundleVersion);
+            plist.root.SetString("CFBundleVersion", PlayerSettings.iOS.buildNumber);
+            plist.WriteToFile(Path.Combine(widgetDestPath, "Info.plist"));
         }
 
         static void CopyFileOrDirectory(string sourcePath, string destinationPath)

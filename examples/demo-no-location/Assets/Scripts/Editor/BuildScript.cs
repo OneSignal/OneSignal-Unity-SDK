@@ -73,10 +73,6 @@ public static class BuildScript
         );
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.iOS, ManagedStrippingLevel.High);
         PlayerSettings.stripEngineCode = true;
-        PlayerSettings.SetIl2CppCompilerConfiguration(
-            NamedBuildTarget.iOS,
-            Il2CppCompilerConfiguration.Release
-        );
 
         BuildReport report;
         using (ApplyConfiguredAppId())

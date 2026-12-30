@@ -51,7 +51,7 @@ SDK reference via local path in `Packages/manifest.json`:
 "com.unity.nuget.newtonsoft-json": "3.2.2"
 ```
 
-The manifest also declares Unity modules `com.unity.modules.accessibility`, `com.unity.modules.androidjni`, `com.unity.modules.uielements`, `com.unity.modules.unitywebrequest`, plus a `scopedRegistries` entry for `npmjs` scoping `com.onesignal`.
+The manifest also declares `com.unity.upm-publishing-tools` for Asset Store uploads, and the Unity modules `com.unity.modules.androidjni`, `com.unity.modules.uielements` and `com.unity.modules.unitywebrequest`. E2E builds add `com.unity.modules.accessibility`.
 
 Built-in (no manifest entry): `UnityEngine.Networking` (UnityWebRequest), `PlayerPrefs`.
 

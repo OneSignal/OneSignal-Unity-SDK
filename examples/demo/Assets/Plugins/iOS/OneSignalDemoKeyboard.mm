@@ -4,5 +4,8 @@
 // UIToolkit's TextField.Blur() and TouchScreenKeyboard APIs don't reliably
 // dismiss the UIKit keyboard when a UIToolkit-owned modal closes.
 extern "C" void OneSignalDemoEndEditing() {
-    [UIApplication.sharedApplication.keyWindow endEditing:YES];
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if ([scene isKindOfClass:UIWindowScene.class])
+            [((UIWindowScene *)scene).keyWindow endEditing:YES];
+    }
 }
