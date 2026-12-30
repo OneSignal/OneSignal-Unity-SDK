@@ -8,6 +8,7 @@ namespace OneSignalDemo.UI
         public const string Delete = "\uE872";
         public const string Add = "\uE145";
         public const string ArrowBack = "\uE5C4";
+        public const string ArrowDropDown = "\uE5C5";
         public const string ExpandMore = "\uE5CF";
         public const string ExpandLess = "\uE5CE";
         public const string ContentCopy = "\uE14D";
