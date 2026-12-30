@@ -132,7 +132,7 @@ The Asset Store package is a bootstrapper, not the full demo. Before publishing:
 1. Select **OneSignal > Generate File Inventory**.
 2. Select **OneSignal > Validate Distribution Layout** and commit the regenerated inventory.
 3. Select **OneSignal > ExportUnityPackage**.
-4. Inspect the exported `.unitypackage` before upload. It must contain only the bootstrap content under `Assets/OneSignal`; it must not contain `Example`, `Attribution`, packager tooling, demo assets, generated dependency XML files, or `StreamingAssets/.env`.
+4. Inspect the exported `.unitypackage` before upload. It must contain only the bootstrap content under `Assets/OneSignal`; it must not contain `Example`, packager tooling, demo assets, generated dependency XML files, or `StreamingAssets/.env`.
 
 ## Other files
 

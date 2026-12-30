@@ -83,7 +83,6 @@ namespace OneSignalSDK
         private static readonly string[] ExcludedPaths = ConvertPathsToUnix(
             new[]
             {
-                Path.Combine(PackageAssetsPath, "Attribution"),
                 Path.Combine(PackageAssetsPath, "Example"),
                 Path.Combine(PackageAssetsPath, "Editor", "OneSignalAndroidDependencies.xml"),
                 Path.Combine(PackageAssetsPath, "Editor", "OneSignaliOSDependencies.xml"),
