@@ -30,7 +30,7 @@ namespace OneSignalDemo.UI.Dialogs
             label.AddToClassList("text-body-small");
             container.Add(label);
 
-            _externalIdField = new TextField();
+            _externalIdField = new DemoTextField();
             _externalIdField.name = "login_user_id_input";
             _externalIdField.AddToClassList("input-field");
             _externalIdField.RegisterValueChangedCallback(_ => ValidateInput());
@@ -43,7 +43,7 @@ namespace OneSignalDemo.UI.Dialogs
                 jwtLabel.AddToClassList("text-body-small");
                 container.Add(jwtLabel);
 
-                _jwtField = new TextField { multiline = true };
+                _jwtField = new DemoTextField { multiline = true };
                 _jwtField.name = "login_user_jwt_input";
                 _jwtField.AddToClassList("input-field");
                 _jwtField.AddToClassList("input-field--jwt");

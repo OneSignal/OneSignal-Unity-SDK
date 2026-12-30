@@ -31,7 +31,7 @@ namespace OneSignalDemo.UI.Dialogs
             nameLabel.AddToClassList("text-body-small");
             container.Add(nameLabel);
 
-            _nameField = new TextField();
+            _nameField = new DemoTextField();
             _nameField.name = "event_name_input";
             _nameField.AddToClassList("input-field");
             _nameField.RegisterValueChangedCallback(_ => ValidateInput());
@@ -42,7 +42,7 @@ namespace OneSignalDemo.UI.Dialogs
             propsLabel.AddToClassList("text-body-small");
             container.Add(propsLabel);
 
-            _propertiesField = new TextField();
+            _propertiesField = new DemoTextField();
             _propertiesField.name = "event_properties_input";
             _propertiesField.AddToClassList("input-field");
             SetPlaceholder(_propertiesField, "{\"key\": \"value\"}");

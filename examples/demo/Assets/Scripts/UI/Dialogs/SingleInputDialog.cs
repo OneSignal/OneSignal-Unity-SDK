@@ -40,7 +40,7 @@ namespace OneSignalDemo.UI.Dialogs
             label.AddToClassList("text-body-small");
             container.Add(label);
 
-            _inputField = new TextField();
+            _inputField = new DemoTextField();
             _inputField.name = _fieldName;
             _inputField.AddToClassList("input-field");
             _inputField.RegisterValueChangedCallback(_ => ValidateInput());

@@ -52,7 +52,7 @@ namespace OneSignalDemo.UI.Dialogs
             keyLabel.AddToClassList("input-label");
             keyLabel.AddToClassList("text-body-small");
             keyContainer.Add(keyLabel);
-            _keyField = new TextField();
+            _keyField = new DemoTextField();
             _keyField.name = _keyName;
             _keyField.AddToClassList("input-field");
             _keyField.RegisterValueChangedCallback(_ => ValidateInput());
@@ -64,7 +64,7 @@ namespace OneSignalDemo.UI.Dialogs
             valueLabel.AddToClassList("input-label");
             valueLabel.AddToClassList("text-body-small");
             valueContainer.Add(valueLabel);
-            _valueField = new TextField();
+            _valueField = new DemoTextField();
             _valueField.name = _valueName;
             _valueField.AddToClassList("input-field");
             _valueField.RegisterValueChangedCallback(_ => ValidateInput());

@@ -101,24 +101,6 @@ namespace OneSignalDemo.UI.Dialogs
 
         protected abstract void BuildContent(VisualElement container);
 
-        protected TextField CreateTextField(string label, string name, string placeholder = "")
-        {
-            if (!string.IsNullOrEmpty(label))
-            {
-                var lbl = new Label(label);
-                lbl.AddToClassList("input-label");
-                lbl.AddToClassList("text-body-small");
-                Container.Add(lbl);
-            }
-
-            var field = new TextField();
-            field.name = name;
-            field.AddToClassList("input-field");
-            if (!string.IsNullOrEmpty(placeholder))
-                SetPlaceholder(field, placeholder);
-            return field;
-        }
-
         protected static void SetPlaceholder(TextField field, string placeholder)
         {
 #if UNITY_2023_1_OR_NEWER

@@ -145,7 +145,7 @@ namespace OneSignalDemo.UI.Sections
             labelElement.AddToClassList("inline-input-label");
             row.Add(labelElement);
 
-            var field = new TextField();
+            var field = new DemoTextField();
             field.name = name;
             field.value = defaultValue;
             field.AddToClassList("inline-input-field");
