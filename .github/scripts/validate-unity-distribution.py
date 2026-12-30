@@ -26,7 +26,6 @@ MINIMUM_UNITY_VERSION = "6000.0"
 MINIMUM_UNITY_RELEASE = "23f1"
 
 EXCLUDED_PREFIXES = (
-    "Assets/OneSignal/Attribution",
     "Assets/OneSignal/Example",
 )
 EXCLUDED_FILES = {

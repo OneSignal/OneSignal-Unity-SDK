@@ -165,9 +165,7 @@ jobs:
           done
           sed -i "s/public const string Version = \".*\"/public const string Version = \"${NEW_VERSION}\"/" com.onesignal.unitysdk.core/Runtime/OneSignal.cs
           sed -i "s/public const string VersionHeader = \".*\"/public const string VersionHeader = \"${PADDED_VERSION}\"/" com.onesignal.unitysdk.core/Runtime/OneSignalPlatform.cs
-          for asm in examples/demo/Assets/OneSignal/Editor/OneSignal.UnityPackage.Editor.asmdef examples/demo/Assets/OneSignal/Attribution/OneSignal.UnityPackage.Attribution.asmdef; do
-            sed -i "s/\"expression\": \".*\"/\"expression\": \"${NEW_VERSION}\"/" "$asm"
-          done
+          sed -i "s/\"expression\": \".*\"/\"expression\": \"${NEW_VERSION}\"/" examples/demo/Assets/OneSignal/Editor/OneSignal.UnityPackage.Editor.asmdef
           sed -i "s/\"com.onesignal.unitysdk.core\": \"[0-9.]\+\"/\"com.onesignal.unitysdk.core\": \"${NEW_VERSION}\"/g" examples/demo/Packages/packages-lock.json
           sed -i "s/bundleVersion: .*/bundleVersion: ${NEW_VERSION}/" examples/demo/ProjectSettings/ProjectSettings.asset
           sed -i "s/setSdkVersion:@\"[0-9]*\"/setSdkVersion:@\"${PADDED_VERSION}\"/" com.onesignal.unitysdk.ios/Runtime/Plugins/iOS/UIApplication+OneSignalUnity.mm
