@@ -193,6 +193,20 @@ else
   echo "Xcode project generated in $((ELAPSED/60))m $((ELAPSED%60))s"
 fi
 
+# Unity's simulator runtime is always a development build, which logs its engine setup on launch.
+hide_engine_logs() {
+  grep --line-buffered -vE \
+    -e '^$' \
+    -e '^\[(UnityMemory|Physics::Module)\]' \
+    -e '^ +"memorysetup-' \
+    -e "(Built from '[^']+' branch|MemoryManager: Using)" \
+    -e '^-> (application|scene)[A-Za-z]+\(\)$' \
+    -e '^(CodeReloadManager initialized|CADisplayLink created|Found [0-9]+ interfaces on host|Player connection )' \
+    -e '^(GfxDevice: creating|Initializing Metal device caps|Apple GPU Family|MSL Version|Has Float|ReadWrite Texture Tier)' \
+    -e '^(Initialize engine version|UnloadTime: )' \
+    -e '^WARNING: RGBA Compressed .* decompressing texture$'
+}
+
 if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
   echo ""
   echo "Building with xcodebuild for simulator..."
@@ -224,5 +238,5 @@ if [ "$INSTALL" = true ] && [ -n "$SIM_UDID" ]; then
   echo "Installing on $SIM_NAME..."
   xcrun simctl install "$SIM_UDID" "$APP_PATH"
   echo "Launching with console attached (press Ctrl-C to detach)..."
-  xcrun simctl launch --console "$SIM_UDID" "$APP_BUNDLE_ID"
+  xcrun simctl launch --console "$SIM_UDID" "$APP_BUNDLE_ID" 2>&1 | hide_engine_logs
 fi
